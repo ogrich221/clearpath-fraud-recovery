@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage, LegalSection } from "@/components/site/LegalPage";
+import { CONTACT_EMAIL } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { pageHead } from "@/lib/seo";
 
@@ -55,7 +56,16 @@ function PrivacyPage() {
       </LegalSection>
       <LegalSection title="Your rights">
         <Missing block label="Your data rights, how to use them, and the data protection authority you can complain to" />
-        <Missing block label="Contact email address for privacy requests" />
+        <p>
+          To make a privacy request, email{' '}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="break-all font-semibold text-teal-deep underline underline-offset-4"
+          >
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
       </LegalSection>
     </LegalPage>
   );

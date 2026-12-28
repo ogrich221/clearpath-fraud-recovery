@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { LEGAL_LINKS, NAV_LINKS, NEVER_ASK, RECOVERY_DISCLAIMER } from "@/content/site";
+import { CONTACT_EMAIL, LEGAL_LINKS, NAV_LINKS, NEVER_ASK, RECOVERY_DISCLAIMER } from "@/content/site";
 
 import { Missing } from "./Missing";
 import { Wordmark } from "./Wordmark";
@@ -23,7 +23,9 @@ export function SiteFooter() {
             <br />
             <Missing label="Registered address" />
             <br />
-            <Missing label="Contact email address" />
+            <a href={`mailto:${CONTACT_EMAIL}`} className={`${footerLink} break-all`}>
+              {CONTACT_EMAIL}
+            </a>
           </div>
         </div>
 

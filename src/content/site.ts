@@ -21,6 +21,8 @@ export const SITE_IS_DRAFT = true;
 
 export const SITE_NAME = "Fundora Recovery";
 
+export const CONTACT_EMAIL = "fundorarecovery001@gmail.com";
+
 export const RECOVERY_DISCLAIMER = "Recovery is never guaranteed.";
 
 export const CONSULTATION_CALLOUT =

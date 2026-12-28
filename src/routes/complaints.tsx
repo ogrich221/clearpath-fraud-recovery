@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage, LegalSection } from "@/components/site/LegalPage";
+import { CONTACT_EMAIL } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { pageHead } from "@/lib/seo";
 
@@ -25,7 +26,17 @@ function ComplaintsPage() {
           <li>what would resolve it for you</li>
         </ul>
         <p>Please do not include passwords, PINs, codes, card numbers or seed phrases.</p>
-        <Missing block label="Contact email address and postal address for complaints" />
+        <p>
+          Email your complaint to{' '}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="break-all font-semibold text-teal-deep underline underline-offset-4"
+          >
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
+        <Missing block label="Postal address for complaints" />
       </LegalSection>
       <LegalSection title="What happens next">
         <Missing block label="Who handles complaints, when we acknowledge them and when you can expect a final answer" />

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { ContactForm } from "@/components/site/ContactForm";
-import { CONSULTATION_CALLOUT, SERVICES } from "@/content/site";
+import { CONSULTATION_CALLOUT, CONTACT_EMAIL, SERVICES } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { PageHeader, Section } from "@/components/site/Section";
 import { pageHead } from "@/lib/seo";
@@ -73,7 +73,12 @@ function ContactPage() {
             <div>
               <h2 className="text-xl font-semibold">Other ways to reach us</h2>
               <div className="mt-4 space-y-3">
-                <Missing block label="Contact email address" />
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  className="break-all font-semibold text-teal-deep underline-offset-4 hover:underline"
+                >
+                  {CONTACT_EMAIL}
+                </a>
                 <Missing block label="Registered address" />
               </div>
             </div>
