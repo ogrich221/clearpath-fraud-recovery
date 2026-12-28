@@ -1,0 +1,6 @@
+# Roadmap
+
+- [x] Fundora Recovery site: 10 pages, contact form stored and emailed to the project owner
+- [ ] Waiting on user: registration number and issuing body, registered address, team and qualifications, refund terms and payment timing, contact email, founding story
+- [ ] Waiting on user: Privacy, Terms and Complaints are draft outlines needing legal review
+- [ ] When all placeholders are filled: set SITE_IS_DRAFT to false in src/content/site.ts, then publish

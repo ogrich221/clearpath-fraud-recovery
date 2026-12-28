@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Site copy and business facts live in `src/content/site.ts`; pages and `src/components/site/*` render from it, so a fact changes in one place.
+- Missing business information is rendered with `<Missing>`; `SITE_IS_DRAFT` drives the draft banner and the noindex tag, so both follow one flag.
+- The consultation form validates with `src/lib/contact-schema.ts` on both client and server, so the "never send secrets" rule cannot be bypassed.
