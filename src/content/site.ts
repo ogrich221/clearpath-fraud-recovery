@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ScamType } from "@/lib/contact-schema";
 import {
   Bitcoin,
   CreditCard,
@@ -9,6 +10,7 @@ import {
   LineChart,
   PhoneCall,
   ShieldAlert,
+  UserX,
 } from "lucide-react";
 
 /**
@@ -77,9 +79,11 @@ export const ACT_NOW: ActNowStep[] = [
 
 export interface Service {
   slug: string;
+  formType: ScamType;
   icon: LucideIcon;
   title: string;
   summary: string;
+  records: string[];
   can: string[];
   cannot: string[];
 }
@@ -87,9 +91,11 @@ export interface Service {
 export const SERVICES: Service[] = [
   {
     slug: "bank-fraud",
+    formType: "Bank fraud",
     icon: Landmark,
     title: "Bank fraud",
     summary: "Transfers you were tricked into making, or payments you did not authorise.",
+    records: ["Bank statements and payment confirmations", "Messages and other contact with the scammer", "Any response or reference number from your bank"],
     can: [
       "Build a dated timeline of the payments and your contact with the scammer",
       "Prepare a clear written fraud claim for you to send to your bank",
@@ -103,9 +109,11 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "card-disputes",
+    formType: "Card dispute",
     icon: CreditCard,
     title: "Card disputes",
     summary: "Debit or credit card payments to a scammer or a fake merchant.",
+    records: ["Receipts, invoices and order confirmations", "The merchant or platform details you were given", "Correspondence with your card issuer"],
     can: [
       "Sort which payments may be suitable for a dispute with your card issuer",
       "Gather the evidence card issuers usually ask for",
@@ -119,9 +127,11 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "crypto-scams",
+    formType: "Crypto scam",
     icon: Bitcoin,
     title: "Crypto scams",
     summary: "Crypto sent to a fake platform, a fake adviser or a wallet you do not control.",
+    records: ["Wallet addresses and transaction IDs", "Exchange statements and payment receipts", "Messages, platform links and account screenshots"],
     can: [
       "Organise wallet addresses, transaction IDs and exchange records into one report",
       "Prepare reports for the exchange you used and for the authorities",
@@ -135,9 +145,11 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "investment-forex-scams",
+    formType: "Investment or forex scam",
     icon: LineChart,
     title: "Investment and forex scams",
     summary: "Fake trading platforms, bogus brokers and returns that never arrived.",
+    records: ["Platform statements and account screenshots", "Contracts, brochures and payment receipts", "Messages from the adviser or broker"],
     can: [
       "Collect contracts, account statements, screenshots and messages in order",
       "Prepare reports for the financial regulator and the police",
@@ -150,10 +162,30 @@ export const SERVICES: Service[] = [
     ],
   },
   {
+    slug: "impersonation-scams",
+    formType: "Impersonation scam",
+    icon: UserX,
+    title: "Impersonation scams",
+    summary: "Someone pretending to be your bank, a company, the police, a family member or another trusted person.",
+    records: ["Call, message and sender details", "Payment confirmations and bank statements", "Screenshots of the profile, website or messages"],
+    can: [
+      "Organise the calls, messages and payment records into a clear timeline",
+      "Prepare reports for your bank, the organisation being impersonated and the authorities",
+      "Prepare a bank or card dispute where that channel applies to your payments",
+    ],
+    cannot: [
+      "Trace, identify or confront the person behind the calls or messages",
+      "Confirm that a caller, website or profile is genuine",
+      "Promise that any money will be returned",
+    ],
+  },
+  {
     slug: "romance-scams",
+    formType: "Romance scam",
     icon: HeartCrack,
     title: "Romance scams",
     summary: "Money sent to someone you trusted online who was not who they said they were.",
+    records: ["Messages and profile details", "Payment receipts and statements", "Usernames, phone numbers and platform links"],
     can: [
       "Put messages, profiles and payment records into a clear order, at your pace",
       "Prepare reports for the police, the platform where you met and your payment providers",

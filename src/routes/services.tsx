@@ -9,7 +9,7 @@ export const Route = createFileRoute("/services")({
   head: () =>
     pageHead(
       "Services",
-      "Help with bank fraud, card disputes, crypto scams, investment and forex scams, and romance scams — with clear limits on what we can and cannot do.",
+      "Help with bank fraud, card disputes, crypto scams, investment and forex scams, impersonation scams, and romance scams — with clear limits on what we can and cannot do.",
     ),
   component: ServicesPage,
 });

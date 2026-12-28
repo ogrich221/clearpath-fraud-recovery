@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { NEVER_ASK } from "@/content/site";
-import { SCAM_TYPES, consultationSchema } from "@/lib/contact-schema";
+import { SCAM_TYPES, consultationSchema, type ScamType } from "@/lib/contact-schema";
 import { submitConsultation } from "@/lib/contact.functions";
 
 type FieldName = "name" | "email" | "scamType" | "message" | "consent";
@@ -19,10 +19,10 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 const fieldClass = "h-12 border-input bg-background text-base md:text-base";
 
-export function ContactForm() {
+export function ContactForm({ initialScamType }: { initialScamType?: ScamType | undefined }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [scamType, setScamType] = useState("");
+  const [scamType, setScamType] = useState<ScamType | "">(initialScamType ?? "");
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState("");
@@ -92,6 +92,13 @@ export function ContactForm() {
         </p>
       </div>
 
+      {initialScamType ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          We’ve selected <strong className="text-foreground">{initialScamType}</strong> below. You can change it if
+          another option fits better.
+        </p>
+      ) : null}
+
       <div className="mt-7 space-y-6">
         <Field id="contact-name" label="Your name" error={errors.name}>
           <Input
@@ -123,7 +130,7 @@ export function ContactForm() {
         </Field>
 
         <Field id="contact-scamType" label="What kind of scam was it?" error={errors.scamType}>
-          <Select value={scamType} onValueChange={setScamType}>
+          <Select value={scamType} onValueChange={(value) => setScamType(value as ScamType)}>
             <SelectTrigger
               id="contact-scamType"
               aria-invalid={errors.scamType ? true : undefined}

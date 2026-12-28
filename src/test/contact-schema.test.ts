@@ -16,6 +16,10 @@ describe("consultation request rules", () => {
     expect(consultationSchema.safeParse(valid).success).toBe(true);
   });
 
+  it("accepts an impersonation scam request", () => {
+    expect(consultationSchema.safeParse({ ...valid, scamType: "Impersonation scam" }).success).toBe(true);
+  });
+
   it("refuses a request without consent", () => {
     expect(consultationSchema.safeParse({ ...valid, consent: false }).success).toBe(false);
   });

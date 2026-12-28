@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ContactForm } from "@/components/site/ContactForm";
+import { SERVICES } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { PageHeader, Section } from "@/components/site/Section";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/contact")({
+  validateSearch: (search: Record<string, unknown>): { scam?: string } => {
+    const scam = search["scam"];
+    return typeof scam === "string" && scam.length > 0 ? { scam } : {};
+  },
   head: () =>
     pageHead(
       "Contact",
@@ -15,6 +20,11 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const { scam } = Route.useSearch();
+  const selectedService = SERVICES.find((service) => service.slug === scam);
+  const initialScamType =
+    selectedService?.formType ?? (scam === "other" ? ("Something else / not sure" as const) : undefined);
+
   return (
     <div className="page-enter">
       <PageHeader
@@ -24,7 +34,17 @@ function ContactPage() {
       />
       <Section>
         <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
-          <ContactForm />
+          <div>
+            {selectedService ? (
+              <div className="mb-6 rounded-xl border border-teal bg-teal-wash p-5">
+                <p className="font-semibold">You’re asking about {selectedService.title.toLowerCase()}.</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {selectedService.summary} You can change this selection in the form.
+                </p>
+              </div>
+            ) : null}
+            <ContactForm key={initialScamType ?? "general"} initialScamType={initialScamType} />
+          </div>
           <aside className="space-y-8">
             <div>
               <h2 className="text-xl font-semibold">What happens next</h2>

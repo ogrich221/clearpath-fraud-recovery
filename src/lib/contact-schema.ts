@@ -6,8 +6,11 @@ export const SCAM_TYPES = [
   "Crypto scam",
   "Investment or forex scam",
   "Romance scam",
+  "Impersonation scam",
   "Something else / not sure",
 ] as const;
+
+export type ScamType = (typeof SCAM_TYPES)[number];
 
 /** 13–19 digits in a row, allowing spaces or dashes between them: looks like a card number. */
 const CARD_NUMBER_PATTERN = /(?:\d[ -]?){13,19}/;

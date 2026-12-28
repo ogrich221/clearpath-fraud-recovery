@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { RECOVERY_DISCLAIMER, SERVICES } from "@/content/site";
 
 export function ServiceCards() {
@@ -40,6 +41,26 @@ export function ServiceCards() {
                 </li>
               ))}
             </ul>
+
+            <div className="mt-6 rounded-xl bg-mist p-4">
+              <h4 className="text-sm font-semibold uppercase tracking-widest text-teal-deep">Useful records</h4>
+              <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+                {service.records.map((record) => (
+                  <li key={record}>{record}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-auto pt-7">
+              <Button asChild variant="outline" className="w-full justify-between">
+                <Link to="/contact" search={{ scam: service.slug }}>
+                  <span>
+                    Contact the team<span className="sr-only"> about {service.title}</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
           </li>
         ))}
 
@@ -53,6 +74,7 @@ export function ServiceCards() {
           </div>
           <Link
             to="/contact"
+            search={{ scam: "other" }}
             className="mt-8 inline-flex items-center gap-2 font-semibold text-teal underline-offset-4 hover:underline"
           >
             Request a consultation <ArrowRight aria-hidden="true" className="size-4" />
