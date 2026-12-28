@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { DraftBanner } from "@/components/site/DraftBanner";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SITE_IS_DRAFT } from "@/content/site";
@@ -142,7 +141,6 @@ function RootComponent() {
       >
         Skip to main content
       </a>
-      <DraftBanner />
       <SiteHeader />
       <main id="main">
         <Outlet />
