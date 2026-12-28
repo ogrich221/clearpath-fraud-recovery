@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { ContactForm } from "@/components/site/ContactForm";
-import { SERVICES } from "@/content/site";
+import { CONSULTATION_CALLOUT, SERVICES } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { PageHeader, Section } from "@/components/site/Section";
 import { pageHead } from "@/lib/seo";
@@ -25,6 +26,10 @@ function ContactPage() {
   const initialScamType =
     selectedService?.formType ?? (scam === "other" ? ("Something else / not sure" as const) : undefined);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [scam]);
+
   return (
     <div className="page-enter">
       <PageHeader
@@ -35,6 +40,17 @@ function ContactPage() {
       <Section>
         <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
           <div>
+            {initialScamType ? (
+              <div
+                data-testid="fraud-consultation-message"
+                className="mb-6 rounded-2xl bg-navy p-6 text-on-navy shadow-soft sm:p-7"
+              >
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal">Your consultation</p>
+                <h2 className="mt-2 font-display text-2xl font-semibold leading-snug sm:text-3xl">
+                  {CONSULTATION_CALLOUT}
+                </h2>
+              </div>
+            ) : null}
             {selectedService ? (
               <div className="mb-6 rounded-xl border border-teal bg-teal-wash p-5">
                 <p className="font-semibold">You’re asking about {selectedService.title.toLowerCase()}.</p>

@@ -23,6 +23,9 @@ export const SITE_NAME = "Fundora Recovery";
 
 export const RECOVERY_DISCLAIMER = "Recovery is never guaranteed.";
 
+export const CONSULTATION_CALLOUT =
+  "Get a free consultation with our team of expert fraud lawyers today.";
+
 /** Things the firm never asks for, anywhere. */
 export const NEVER_ASK = [
   "Passwords",
