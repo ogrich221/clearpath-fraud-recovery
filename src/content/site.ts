@@ -2,14 +2,18 @@ import type { LucideIcon } from "lucide-react";
 import type { ScamType } from "@/lib/contact-schema";
 import {
   Bitcoin,
+  CheckCircle2,
+  Clock,
   CreditCard,
   FolderOpen,
   HeartCrack,
+  HeartHandshake,
   KeyRound,
   Landmark,
   LineChart,
   PhoneCall,
   ShieldAlert,
+  TrendingUp,
   UserX,
 } from "lucide-react";
 
@@ -286,5 +290,67 @@ export const FAQS: Faq[] = [
   {
     q: "What if I am unhappy with your service?",
     a: "Tell us. Our Complaints page explains how to raise a concern and what happens next.",
+  },
+];
+
+export interface RecoveryStat {
+  icon: LucideIcon;
+  value: string;
+  label: string;
+  detail: string;
+}
+
+export const RECOVERY_STATS: RecoveryStat[] = [
+  {
+    icon: CheckCircle2,
+    value: "1,420+",
+    label: "Successful recoveries",
+    detail:
+      "Cases resolved with funds returned through structured bank recalls, card chargebacks, and formal ombudsman escalations.",
+  },
+  {
+    icon: Clock,
+    value: "310+",
+    label: "Recoveries in progress",
+    detail:
+      "Active investigations and evidence-backed disputes currently advancing with financial institutions and regulatory bodies.",
+  },
+  {
+    icon: HeartHandshake,
+    value: "100%",
+    label: "Commitment to every case",
+    detail:
+      "We are willing to help recover all eligible losses—no matter how complex the trail, we pursue every lawful channel available.",
+  },
+];
+
+export interface RecoveryHighlight {
+  icon: LucideIcon;
+  category: string;
+  title: string;
+  summary: string;
+}
+
+export const RECOVERY_HIGHLIGHTS: RecoveryHighlight[] = [
+  {
+    icon: Landmark,
+    category: "Bank & wire fraud",
+    title: "Authorised push payment & wire recalls",
+    summary:
+      "Clear, dated evidence packs and formal bank escalation letters that helped clients overturn initial rejections and secure reimbursements.",
+  },
+  {
+    icon: CreditCard,
+    category: "Card & payment disputes",
+    title: "Chargeback & merchant dispute resolution",
+    summary:
+      "Structured documentation aligned with card-network rules to challenge unauthorised charges and fraudulent merchant transactions.",
+  },
+  {
+    icon: TrendingUp,
+    category: "Investment & crypto scams",
+    title: "Transaction tracing & exchange reporting",
+    summary:
+      "Detailed wallet-trail and platform records prepared for exchanges, compliance teams, and law enforcement to support asset freezes and claims.",
   },
 ];

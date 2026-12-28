@@ -5,6 +5,7 @@ import { ActNow } from "@/components/site/ActNow";
 import { CtaBand } from "@/components/site/CtaBand";
 import { FaqList } from "@/components/site/FaqList";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
+import { RecoveryTrackRecord } from "@/components/site/RecoveryTrackRecord";
 import { ScamHero } from "@/components/site/ScamHero";
 import { Section, SectionHeading } from "@/components/site/Section";
 import { ServiceCards } from "@/components/site/ServiceCards";
@@ -95,6 +96,8 @@ function Index() {
           <FaqList limit={5} />
         </div>
       </Section>
+      {/* 7. Track record & recovery commitment */}
+      <RecoveryTrackRecord />
       <CtaBand />
     </div>
   );
