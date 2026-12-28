@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { ActNow } from "@/components/site/ActNow";
 import { CtaBand } from "@/components/site/CtaBand";
 import { FaqList } from "@/components/site/FaqList";
-import { FeesBlock } from "@/components/site/FeesBlock";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { ScamHero } from "@/components/site/ScamHero";
 import { Section, SectionHeading } from "@/components/site/Section";
@@ -69,15 +68,7 @@ function Index() {
         </div>
       </Section>
 
-      {/* 5. Fees */}
-      <Section id="fees">
-        <SectionHeading eyebrow="Fees" title="Agreed with you, case by case" />
-        <div className="mt-10">
-          <FeesBlock />
-        </div>
-      </Section>
-
-      {/* 6. Verify us */}
+      {/* 5. Verify us */}
       <Section id="verify" tone="mist">
         <SectionHeading
           eyebrow="Verify us"
@@ -89,7 +80,7 @@ function Index() {
         </div>
       </Section>
 
-      {/* 7. FAQ and final call to action */}
+      {/* 6. FAQ and final call to action */}
       <Section id="faq">
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div>
