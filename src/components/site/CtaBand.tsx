@@ -15,11 +15,16 @@ export function CtaBand() {
             obligation to go further. {RECOVERY_DISCLAIMER}
           </p>
         </div>
-        <Button asChild variant="cta" size="xl" className="justify-self-start">
-          <Link to="/contact">
-            Request a Consultation <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
+        <div className="flex flex-col gap-3 justify-self-start sm:flex-row lg:flex-col">
+          <Button asChild variant="cta" size="xl">
+            <Link to="/start-claim">
+              Start your claim <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline-on-navy" size="xl">
+            <Link to="/contact">Request a Consultation</Link>
+          </Button>
+        </div>
       </div>
     </section>
   );

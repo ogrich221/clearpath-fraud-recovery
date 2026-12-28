@@ -82,16 +82,20 @@ export function ScamHero() {
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
               <Button asChild variant="cta" size="xl">
-                <Link to="/contact">
-                  Request a Consultation <ArrowRight aria-hidden="true" />
+                <Link to="/start-claim">
+                  Start your claim <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
               <Button asChild variant="outline-on-navy" size="xl">
-                <a href="#act-now">
-                  What to do right now <ArrowDown aria-hidden="true" />
-                </a>
+                <Link to="/contact">Request a Consultation</Link>
               </Button>
             </div>
+            <a
+              href="#act-now"
+              className="mt-6 inline-flex items-center gap-2 font-semibold text-teal underline-offset-4 hover:underline"
+            >
+              What to do right now <ArrowDown aria-hidden="true" className="size-4" />
+            </a>
           </div>
 
           <div className="rounded-3xl border border-navy-line bg-navy-soft/50 p-5 sm:p-7">

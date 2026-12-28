@@ -13,7 +13,7 @@ export const SCAM_TYPES = [
 export type ScamType = (typeof SCAM_TYPES)[number];
 
 /** 13–19 digits in a row, allowing spaces or dashes between them: looks like a card number. */
-const CARD_NUMBER_PATTERN = /(?:\d[ -]?){13,19}/;
+export const CARD_NUMBER_PATTERN = /(?:\d[ -]?){13,19}/;
 
 export const SENSITIVE_DETAILS_MESSAGE =
   "This looks like it contains a card number. Please remove it — we never need card numbers, passwords, PINs, codes or seed phrases.";

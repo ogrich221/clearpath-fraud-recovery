@@ -34,3 +34,6 @@ use the editor.
 - Site copy and business facts live in `src/content/site.ts`; pages and `src/components/site/*` render from it, so a fact changes in one place.
 - Missing business information is rendered with `<Missing>`; `SITE_IS_DRAFT` drives the draft banner and the noindex tag, so both follow one flag.
 - The consultation form validates with `src/lib/contact-schema.ts` on both client and server, so the "never send secrets" rule cannot be bypassed.
+- The client area lives under `src/routes/_authenticated/portal/`; it loads everything through `portalQuery` in `src/lib/portal-data.ts` and pages read it with `usePortal()`, so sample mode swaps the data in one place.
+- Clients only ever read their own rows: every client table policy checks the owner and `public.mfa_satisfied()`; status, case officer, next steps and invoices are writable by the service role only, so the UI can never show progress the team did not record.
+- Sample data in the client area is offered only while `SITE_IS_DRAFT` is true and always under a visible "Sample data" label.

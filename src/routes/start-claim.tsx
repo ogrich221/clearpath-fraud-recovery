@@ -1,0 +1,246 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { MailCheck, ShieldAlert } from "lucide-react";
+import { useState, type FormEvent } from "react";
+
+import { GoogleButton } from "@/components/portal/GoogleButton";
+import { TextField, fieldErrors } from "@/components/portal/fields";
+import { InlineError } from "@/components/portal/ui";
+import { PageHeader } from "@/components/site/Section";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { NEVER_ASK, RECOVERY_DISCLAIMER } from "@/content/site";
+import { supabase } from "@/integrations/supabase/client";
+import { startClaimSchema } from "@/lib/claim-schema";
+import { pageHead } from "@/lib/seo";
+
+export const Route = createFileRoute("/start-claim")({
+  head: () =>
+    pageHead(
+      "Start your claim",
+      "Open a secure Fundora Recovery client account with your personal and contact details. Recovery is never guaranteed.",
+    ),
+  component: StartClaim,
+});
+
+const ORDER = ["fullName", "country", "email", "phone", "password", "consent"] as const;
+
+function StartClaim() {
+  const navigate = useNavigate();
+  const [fullName, setFullName] = useState("");
+  const [country, setCountry] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFailure(null);
+    const parsed = startClaimSchema.safeParse({ fullName, country, email, phone, password, consent });
+    if (!parsed.success) {
+      const next = fieldErrors(parsed.error.issues);
+      setErrors(next);
+      const first = ORDER.find((key) => next[key]);
+      if (first) document.getElementById(`claim-${first}`)?.focus();
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth`,
+        data: { full_name: parsed.data.fullName, phone: parsed.data.phone, country: parsed.data.country },
+      },
+    });
+    setBusy(false);
+    if (error) {
+      setFailure(
+        error.status === 429
+          ? "Too many attempts just now. Please wait a few minutes and try again."
+          : "Your account could not be created. Please check your details and try again.",
+      );
+      return;
+    }
+    if (data.session) {
+      await navigate({ to: "/portal", replace: true });
+      return;
+    }
+    setSentTo(parsed.data.email);
+  }
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Start your claim"
+        title="Open your secure client account"
+        intro={`Give us your personal and contact details. Once your email is confirmed you can tell us what happened, upload documents and follow your case. ${RECOVERY_DISCLAIMER}`}
+      />
+      <div className="bg-mist">
+        <div className="mx-auto max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+          {sentTo ? (
+            <div role="status" className="rounded-2xl border bg-card p-8 shadow-soft">
+              <MailCheck aria-hidden="true" className="size-10 text-teal-deep" />
+              <h2 className="mt-4 text-2xl font-semibold">Check your email to confirm</h2>
+              <p className="mt-3 text-muted-foreground">
+                We have sent a confirmation link to <strong className="text-foreground">{sentTo}</strong>. Open it
+                to activate your account, then sign in to submit your claim. If you already have an account with
+                this address, sign in instead.
+              </p>
+              <p className="mt-3 font-medium">
+                We will never ask for passwords, PINs, one-time codes, card numbers, seed phrases or remote access.
+              </p>
+              <Button asChild variant="cta" size="xl" className="mt-6">
+                <Link to="/auth">Go to sign in</Link>
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="rounded-2xl border bg-card p-6 shadow-soft sm:p-8">
+              <div
+                role="note"
+                className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl bg-teal-wash p-4 text-[0.95rem]"
+              >
+                <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 text-teal-deep" />
+                <p>
+                  <strong>We never ask for:</strong> {NEVER_ASK.join(", ")}. The only password on this page is a
+                  new one you create for this site.
+                </p>
+              </div>
+
+              <fieldset className="mt-8">
+                <legend className="font-display text-xl font-semibold">Personal details</legend>
+                <div className="mt-5 space-y-6">
+                  <TextField
+                    id="claim-fullName"
+                    label="Full name"
+                    autoComplete="name"
+                    maxLength={100}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    error={errors["fullName"]}
+                  />
+                  <TextField
+                    id="claim-country"
+                    label="Country you live in"
+                    autoComplete="country-name"
+                    maxLength={60}
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    error={errors["country"]}
+                  />
+                </div>
+              </fieldset>
+
+              <fieldset className="mt-10 border-t pt-8">
+                <legend className="sr-only">Contact details</legend>
+                <p aria-hidden="true" className="font-display text-xl font-semibold">
+                  Contact details
+                </p>
+                <div className="mt-5 space-y-6">
+                  <TextField
+                    id="claim-email"
+                    label="Email address"
+                    hint="We send a confirmation link here. You will use it to sign in."
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    error={errors["email"]}
+                  />
+                  <TextField
+                    id="claim-phone"
+                    label="Phone number"
+                    hint="Include your country code, for example +1."
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={30}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    error={errors["phone"]}
+                  />
+                </div>
+              </fieldset>
+
+              <fieldset className="mt-10 border-t pt-8">
+                <legend className="sr-only">Secure your account</legend>
+                <p aria-hidden="true" className="font-display text-xl font-semibold">
+                  Secure your account
+                </p>
+                <div className="mt-5">
+                  <TextField
+                    id="claim-password"
+                    label="Create a password"
+                    hint="At least 8 characters. Make it new — never reuse your bank or email password."
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={72}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    error={errors["password"]}
+                  />
+                </div>
+              </fieldset>
+
+              <div className="mt-8">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                  <Checkbox
+                    id="claim-consent"
+                    checked={consent}
+                    onCheckedChange={(value) => setConsent(value === true)}
+                    aria-invalid={errors["consent"] ? true : undefined}
+                    aria-describedby={errors["consent"] ? "claim-consent-error" : undefined}
+                    className="mt-1 size-5 border-input"
+                  />
+                  <Label htmlFor="claim-consent" className="text-[0.95rem] font-normal leading-relaxed">
+                    I agree that Fundora Recovery may store these details to open my client account and contact me
+                    about my claim. I have read the{" "}
+                    <Link to="/privacy" className="font-semibold text-teal-deep underline underline-offset-4">
+                      Privacy notice
+                    </Link>
+                    .
+                  </Label>
+                </div>
+                {errors["consent"] ? (
+                  <p id="claim-consent-error" role="alert" className="mt-2 text-sm font-medium text-destructive">
+                    {errors["consent"]}
+                  </p>
+                ) : null}
+              </div>
+
+              <InlineError message={failure} />
+
+              <Button type="submit" variant="cta" size="xl" disabled={busy} className="mt-8 w-full sm:w-auto">
+                {busy ? "Opening your account…" : "Start your claim"}
+              </Button>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Opening an account is free and does not commit you to anything.
+              </p>
+
+              <div className="my-7 flex items-center gap-3 text-sm text-muted-foreground">
+                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+              </div>
+              <GoogleButton
+                label="Sign up with Google"
+                onSignedIn={() => void navigate({ to: "/portal", replace: true })}
+                onError={(message) => setFailure(message)}
+              />
+              <p className="mt-6 text-[0.95rem] text-muted-foreground">
+                Already have an account?{" "}
+                <Link to="/auth" className="font-semibold text-teal-deep underline underline-offset-4">
+                  Client sign in
+                </Link>
+              </p>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

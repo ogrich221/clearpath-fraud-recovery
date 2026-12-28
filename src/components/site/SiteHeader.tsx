@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { NAV_LINKS } from "@/content/site";
+import { sessionQuery } from "@/lib/session";
 
 import { Wordmark } from "./Wordmark";
 
@@ -13,6 +15,11 @@ const navLinkClass =
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  // Follows the session: signed-in clients get a way back into their client area.
+  const { data: signedIn } = useQuery(sessionQuery);
+  const account = signedIn
+    ? ({ to: "/portal", label: "My client area" } as const)
+    : ({ to: "/auth", label: "Client sign in" } as const);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
@@ -30,6 +37,12 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            to={account.to}
+            className="hidden rounded-md px-3 py-2 text-[0.95rem] font-semibold text-teal-deep underline-offset-4 hover:underline md:inline-flex"
+          >
+            {account.label}
+          </Link>
           <Button asChild variant="cta" className="hidden h-11 px-5 text-[0.95rem] sm:inline-flex">
             <Link to="/contact">Request a Consultation</Link>
           </Button>
@@ -61,7 +74,19 @@ export function SiteHeader() {
                     {link.label}
                   </Link>
                 ))}
+                <Link
+                  to={account.to}
+                  onClick={() => setOpen(false)}
+                  className="border-b py-4 text-lg font-semibold text-teal-deep"
+                >
+                  {account.label}
+                </Link>
                 <Button asChild variant="cta" size="xl" className="mt-8">
+                  <Link to="/start-claim" onClick={() => setOpen(false)}>
+                    Start your claim
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="xl" className="mt-3">
                   <Link to="/contact" onClick={() => setOpen(false)}>
                     Request a Consultation
                   </Link>

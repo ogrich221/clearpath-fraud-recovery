@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -14,7 +15,10 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { Toaster } from "@/components/ui/sonner";
 import { SITE_IS_DRAFT } from "@/content/site";
+import { supabase } from "@/integrations/supabase/client";
+import { sessionQuery } from "@/lib/session";
 
 function NotFoundComponent() {
   return (
@@ -131,6 +135,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  // The client area has its own menu, so the public header and footer step aside there.
+  const inPortal = useRouterState({ select: (state) => state.location.pathname.startsWith("/portal") });
+
+  // The one place that reacts to signing in or out; pages never add their own listener.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event === "SIGNED_OUT") queryClient.setQueryData(sessionQuery.queryKey, false);
+      else void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -141,11 +159,12 @@ function RootComponent() {
       >
         Skip to main content
       </a>
-      <SiteHeader />
+      {inPortal ? null : <SiteHeader />}
       <main id="main">
         <Outlet />
       </main>
-      <SiteFooter />
+      {inPortal ? null : <SiteFooter />}
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }
