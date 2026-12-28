@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { LegalPage, LegalSection } from "@/components/site/LegalPage";
+import { REGISTERED_ADDRESS } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { pageHead } from "@/lib/seo";
 
@@ -18,7 +19,8 @@ function TermsPage() {
       intro="What our service is, what it is not, and what we each agree to."
     >
       <LegalSection title="Who provides the service">
-        <Missing block label="Legal name of the company, registration number and address" />
+        <p>Registered address: {REGISTERED_ADDRESS}</p>
+        <Missing block label="Legal name of the company and registration number" />
       </LegalSection>
       <LegalSection title="What the service is">
         <p>

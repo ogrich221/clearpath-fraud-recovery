@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage, LegalSection } from "@/components/site/LegalPage";
-import { CONTACT_EMAIL } from "@/content/site";
+import { CONTACT_EMAIL, REGISTERED_ADDRESS } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { pageHead } from "@/lib/seo";
 
@@ -19,7 +19,8 @@ function PrivacyPage() {
       intro="What we collect when you contact us, why, and what we never ask for."
     >
       <LegalSection title="Who we are">
-        <Missing block label="Legal name of the company responsible for your data, registration number and address" />
+        <p>Registered address: {REGISTERED_ADDRESS}</p>
+        <Missing block label="Legal name of the company responsible for your data and registration number" />
       </LegalSection>
       <LegalSection title="What this website collects">
         <p>When you send the consultation form, we receive and store:</p>

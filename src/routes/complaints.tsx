@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage, LegalSection } from "@/components/site/LegalPage";
-import { CONTACT_EMAIL } from "@/content/site";
+import { CONTACT_EMAIL, REGISTERED_ADDRESS } from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { pageHead } from "@/lib/seo";
 
@@ -36,7 +36,7 @@ function ComplaintsPage() {
           </a>
           .
         </p>
-        <Missing block label="Postal address for complaints" />
+        <p>Postal address for complaints: {REGISTERED_ADDRESS}</p>
       </LegalSection>
       <LegalSection title="What happens next">
         <Missing block label="Who handles complaints, when we acknowledge them and when you can expect a final answer" />

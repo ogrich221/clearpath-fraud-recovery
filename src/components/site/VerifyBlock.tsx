@@ -1,5 +1,7 @@
 import { BadgeCheck, MapPin, Users } from "lucide-react";
 
+import { REGISTERED_ADDRESS } from "@/content/site";
+
 import { Missing } from "./Missing";
 
 const ITEMS = [
@@ -8,18 +10,21 @@ const ITEMS = [
     title: "Registration",
     body: "Look this number up yourself on the official register that issued it.",
     missing: "Registration number and issuing body",
+    value: null,
   },
   {
     icon: MapPin,
     title: "Address",
     body: "Our registered address, so you know where we are and who you are dealing with.",
     missing: "Registered address",
+    value: REGISTERED_ADDRESS,
   },
   {
     icon: Users,
     title: "Team and qualifications",
     body: "The people who would handle your case, and their relevant qualifications.",
     missing: "Team members and their qualifications",
+    value: null,
   },
 ] as const;
 
@@ -34,7 +39,11 @@ export function VerifyBlock() {
           <h3 className="mt-5 text-lg font-semibold">{item.title}</h3>
           <p className="mt-2 text-[0.975rem] text-muted-foreground">{item.body}</p>
           <div className="mt-5">
-            <Missing block label={item.missing} />
+            {item.value ? (
+              <p className="font-semibold text-teal-deep">{item.value}</p>
+            ) : (
+              <Missing block label={item.missing} />
+            )}
           </div>
         </li>
       ))}

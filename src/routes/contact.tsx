@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { ContactForm } from "@/components/site/ContactForm";
-import { CONSULTATION_CALLOUT, CONTACT_EMAIL, SERVICES } from "@/content/site";
+import {
+  CONSULTATION_CALLOUT,
+  CONTACT_EMAIL,
+  CONTACT_PHONE_PLACEHOLDER,
+  REGISTERED_ADDRESS,
+  SERVICES,
+} from "@/content/site";
 import { Missing } from "@/components/site/Missing";
 import { PageHeader, Section } from "@/components/site/Section";
 import { pageHead } from "@/lib/seo";
@@ -79,7 +85,10 @@ function ContactPage() {
                 >
                   {CONTACT_EMAIL}
                 </a>
-                <Missing block label="Registered address" />
+                <Missing block label={`Contact phone number (${CONTACT_PHONE_PLACEHOLDER})`} />
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground">Registered address:</span> {REGISTERED_ADDRESS}
+                </p>
               </div>
             </div>
             <div className="rounded-xl border-l-4 border-teal bg-mist p-5">
