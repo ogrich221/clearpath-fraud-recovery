@@ -23,8 +23,6 @@ import { Wordmark } from "@/components/site/Wordmark";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 
-import { AdminSampleBanner } from "./ui";
-
 const ITEMS = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/admin/users", label: "Users", icon: Users, exact: false },
@@ -159,7 +157,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <ArrowRight aria-hidden="true" className="size-4" />
             </button>
           </div>
-          <AdminSampleBanner />
           {children}
         </div>
       </div>

@@ -24,7 +24,7 @@ import { initials } from "@/lib/portal-data";
 import { replyWaiting } from "@/lib/portal-updates";
 import { recordActivity } from "@/lib/session";
 
-import { HonestyNote, SampleBanner } from "./ui";
+import { HonestyNote } from "./ui";
 
 const ITEMS = [
   { to: "/portal", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -215,7 +215,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
         </header>
 
         <div className="page-enter mx-auto max-w-6xl px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
-          <SampleBanner />
           {children}
           <HonestyNote />
         </div>
