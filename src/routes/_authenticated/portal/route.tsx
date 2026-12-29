@@ -2,7 +2,7 @@ import { Link, Outlet, createFileRoute, useRouter, type ErrorComponentProps } fr
 import { CircleAlert } from "lucide-react";
 
 import { PortalShell } from "@/components/portal/PortalShell";
-import { PortalSkeleton } from "@/components/portal/ui";
+import { LogoLoader } from "@/components/site/LogoLoader";
 import { Button } from "@/components/ui/button";
 import { PortalProvider } from "@/hooks/use-portal";
 import { portalQuery } from "@/lib/portal-data";
@@ -44,9 +44,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 function PortalPending() {
   return (
-    <Frame>
-      <PortalSkeleton />
-    </Frame>
+    <LogoLoader fullScreen label="Loading your records…" />
   );
 }
 

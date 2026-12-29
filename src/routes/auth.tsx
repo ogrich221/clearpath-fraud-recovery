@@ -1,4 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { LockKeyhole } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -6,7 +7,9 @@ import { GoogleButton } from "@/components/portal/GoogleButton";
 import { TextField } from "@/components/portal/fields";
 import { InlineError } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
+import { LogoLoader } from "@/components/site/LogoLoader";
 import { supabase } from "@/integrations/supabase/client";
+import { recordAdminLogin } from "@/lib/admin.functions";
 import { pageHead } from "@/lib/seo";
 import { needsSecondFactor, recordActivity } from "@/lib/session";
 
@@ -19,6 +22,7 @@ type Step = "checking" | "sign-in" | "code" | "forgot" | "forgot-sent";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const recordLogin = useServerFn(recordAdminLogin);
   const [step, setStep] = useState<Step>("checking");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +34,30 @@ function AuthPage() {
   async function proceed(record: boolean) {
     if (await needsSecondFactor()) {
       setStep("code");
+      return;
+    }
+    // The administrator is sent to the dashboard; the server confirms who that is.
+    const { data: gateData } = await supabase.rpc("admin_gate");
+    const gate = gateData as unknown as { has_role: boolean; has_factor: boolean; verified: boolean } | null;
+    if (gate?.has_role) {
+      if (!gate.has_factor) {
+        await navigate({ to: "/admin-security", replace: true });
+        return;
+      }
+      if (!gate.verified) {
+        await supabase.auth.signOut();
+        setFailure("Your administrator session has expired. Please sign in again.");
+        setStep("sign-in");
+        return;
+      }
+      if (record) {
+        try {
+          await recordLogin();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      await navigate({ to: "/admin", replace: true });
       return;
     }
     if (record) await recordActivity("signed_in");
@@ -114,9 +142,7 @@ function AuthPage() {
           </span>
 
           {step === "checking" ? (
-            <p role="status" className="mt-5 text-muted-foreground">
-              Checking whether you are signed in…
-            </p>
+            <LogoLoader label="Checking whether you are signed in…" />
           ) : null}
 
           {step === "sign-in" ? (
@@ -201,6 +227,12 @@ function AuthPage() {
               >
                 Sign in as someone else
               </button>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Administrator without your authenticator?{" "}
+                <Link to="/admin-security" className="font-semibold text-teal-deep underline underline-offset-4">
+                  Use a backup code
+                </Link>
+              </p>
             </>
           ) : null}
 

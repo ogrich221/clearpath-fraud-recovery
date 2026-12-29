@@ -19,6 +19,8 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          resolution_note: string | null
+          resolved_at: string | null
           status: string
           user_id: string
         }
@@ -27,6 +29,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
           status?: string
           user_id: string
         }
@@ -34,6 +38,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
           status?: string
           user_id?: string
         }
@@ -79,6 +85,90 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_id: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          prev_hash: string
+          reason: string
+          row_hash: string
+          seq: number
+          target_id: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          prev_hash?: string
+          reason?: string
+          row_hash?: string
+          seq?: never
+          target_id?: string
+          target_type?: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          prev_hash?: string
+          reason?: string
+          row_hash?: string
+          seq?: never
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: []
+      }
+      admin_backup_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_config: {
+        Row: {
+          admin_email: string
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_email: string
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          admin_email?: string
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
       }
       case_documents: {
         Row: {
@@ -142,6 +232,8 @@ export type Database = {
           kind: string
           number: string
           paid_on: string | null
+          refund_reason: string | null
+          refunded_on: string | null
           status: string
           user_id: string
         }
@@ -158,6 +250,8 @@ export type Database = {
           kind: string
           number: string
           paid_on?: string | null
+          refund_reason?: string | null
+          refunded_on?: string | null
           status?: string
           user_id: string
         }
@@ -173,6 +267,8 @@ export type Database = {
           kind?: string
           number?: string
           paid_on?: string | null
+          refund_reason?: string | null
+          refunded_on?: string | null
           status?: string
           user_id?: string
         }
@@ -236,6 +332,72 @@ export type Database = {
           },
         ]
       }
+      case_notes: {
+        Row: {
+          body: string
+          case_id: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          case_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          body?: string
+          case_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_notes_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      case_status_history: {
+        Row: {
+          case_id: string
+          created_at: string
+          evidence: string
+          from_status: string
+          id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          created_at?: string
+          evidence: string
+          from_status: string
+          id?: string
+          to_status: string
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          evidence?: string
+          from_status?: string
+          id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_status_history_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       case_steps: {
         Row: {
           case_id: string
@@ -244,6 +406,7 @@ export type Database = {
           detail: string | null
           due_date: string | null
           id: string
+          kind: string
           title: string
           user_id: string
         }
@@ -255,6 +418,7 @@ export type Database = {
           detail?: string | null
           due_date?: string | null
           id?: string
+          kind?: string
           title: string
           user_id: string
         }
@@ -265,6 +429,7 @@ export type Database = {
           detail?: string | null
           due_date?: string | null
           id?: string
+          kind?: string
           title?: string
           user_id?: string
         }
@@ -345,6 +510,60 @@ export type Database = {
           },
         ]
       }
+      complaints: {
+        Row: {
+          complainant_contact: string
+          complainant_name: string
+          created_at: string
+          due_on: string | null
+          id: string
+          received_on: string
+          reference: string
+          resolution: string | null
+          status: string
+          summary: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          complainant_contact?: string
+          complainant_name: string
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          received_on?: string
+          reference?: string
+          resolution?: string | null
+          status?: string
+          summary: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          complainant_contact?: string
+          complainant_name?: string
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          received_on?: string
+          reference?: string
+          resolution?: string | null
+          status?: string
+          summary?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "complaints_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consultation_requests: {
         Row: {
           consent_given_at: string
@@ -385,6 +604,8 @@ export type Database = {
           notify_case_updates: boolean
           notify_messages: boolean
           phone: string
+          suspended_at: string | null
+          suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -396,6 +617,8 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
@@ -406,7 +629,28 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -415,10 +659,60 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_audit_hash: {
+        Args: {
+          _prev: string
+          r: Omit<
+            Database["public"]["Tables"]["admin_audit_log"]["Row"],
+            Database["public"]["Tables"]["admin_audit_log"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      admin_audit_verify: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          case_id: string
+          client_name: string
+          last_at: string
+          last_body: string
+          last_sender: string
+          reference: string
+        }[]
+      }
+      admin_gate: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_users: {
+        Args: {
+          _limit: number
+          _offset: number
+          _search: string
+          _status: string
+        }
+        Returns: {
+          country: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string
+          status: string
+          total: number
+        }[]
+      }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -545,6 +839,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const

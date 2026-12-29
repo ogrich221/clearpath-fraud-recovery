@@ -136,8 +136,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  // The client area has its own menu, so the public header and footer step aside there.
-  const inPortal = useRouterState({ select: (state) => state.location.pathname.startsWith("/portal") });
+  // The client area and the admin dashboard have their own menus, so the public header and footer step aside there.
+  const inPortal = useRouterState({ select: (state) => /^\/(portal|admin)(\/|$)/.test(state.location.pathname) });
 
   // The one place that reacts to signing in or out; pages never add their own listener.
   useEffect(() => {

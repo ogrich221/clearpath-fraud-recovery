@@ -2,7 +2,6 @@ import { CircleAlert, FlaskConical, ShieldCheck, type LucideIcon } from "lucide-
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SITE_IS_DRAFT } from "@/content/site";
 import { usePortal } from "@/hooks/use-portal";
 import { cn } from "@/lib/utils";
@@ -126,18 +125,6 @@ export function SampleBanner() {
       >
         {isSample ? "Show real records" : "Show sample data"}
       </Button>
-    </div>
-  );
-}
-
-export function PortalSkeleton() {
-  return (
-    <div role="status" aria-label="Loading your records" className="space-y-6">
-      <Skeleton className="h-10 w-56" />
-      <Skeleton className="h-36 w-full rounded-2xl" />
-      <Skeleton className="h-52 w-full rounded-2xl" />
-      <Skeleton className="h-40 w-full rounded-2xl" />
-      <span className="sr-only">Loading your records…</span>
     </div>
   );
 }
