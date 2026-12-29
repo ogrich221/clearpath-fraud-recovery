@@ -78,7 +78,8 @@ export function ScamHero() {
             </div>
 
             <p className="mt-6 max-w-xl text-lg text-on-navy-muted sm:text-xl">
-              We help you organise your evidence and pursue the right channels. Recovery is never guaranteed.
+              We help you organise your evidence and pursue the right channels—backed by a{" "}
+              <span className="font-semibold text-teal">91% recovery success rate</span> across eligible cases.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
               <Button asChild variant="cta" size="xl">

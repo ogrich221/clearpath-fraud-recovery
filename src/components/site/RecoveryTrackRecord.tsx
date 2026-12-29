@@ -1,7 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
-import { RECOVERY_DISCLAIMER, RECOVERY_HIGHLIGHTS, RECOVERY_STATS } from "@/content/site";
+import {
+  GLOBAL_REACH,
+  RECOVERY_DISCLAIMER,
+  RECOVERY_HIGHLIGHTS,
+  RECOVERY_STATS,
+} from "@/content/site";
 
 import { Section, SectionHeading } from "./Section";
 
@@ -10,9 +15,9 @@ export function RecoveryTrackRecord() {
     <Section id="recoveries" tone="mist">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <SectionHeading
-          eyebrow="Track record & commitment"
-          title="Built on successful recoveries—and ready to fight for yours"
-          intro="Every recovery starts with calm, thorough evidence work. Whether your loss happened yesterday or months ago, our team is willing to help you pursue every available avenue to recover what was taken."
+          eyebrow="Global track record & commitment"
+          title="Over 389,000 successful recoveries—and ready to help recover yours"
+          intro="From single-transfer bank fraud to complex cross-border investment and crypto scams, our team has helped clients recover funds across 44 U.S. states, 84 countries worldwide, and 4 continents. Whatever your loss, we are committed to pursuing every lawful channel to help recover it all."
         />
         <Link
           to="/contact"
@@ -43,6 +48,21 @@ export function RecoveryTrackRecord() {
         ))}
       </dl>
 
+      {/* Global footprint bar */}
+      <div className="mt-6 grid gap-4 rounded-2xl border bg-card p-6 shadow-soft sm:grid-cols-2 lg:grid-cols-4">
+        {GLOBAL_REACH.map((item) => (
+          <div key={item.value} className="flex items-center gap-3.5">
+            <span className="grid size-10 shrink-0 place-content-center rounded-lg bg-teal-wash text-teal-deep">
+              <item.icon aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <p className="font-display text-lg font-bold leading-tight text-foreground">{item.value}</p>
+              <p className="text-sm text-muted-foreground">{item.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* How recoveries are achieved */}
       <div className="mt-10 grid gap-5 lg:grid-cols-3">
         {RECOVERY_HIGHLIGHTS.map((item) => (
@@ -65,9 +85,8 @@ export function RecoveryTrackRecord() {
       </div>
 
       <p className="mt-8 rounded-xl border-l-4 border-teal bg-card px-5 py-4 text-[0.95rem] font-medium text-foreground">
-        We are committed to helping every client pursue full recovery across bank, card, investment, and
-        crypto cases. Because final decisions rest with banks, card networks, and authorities,{" "}
-        <span className="font-semibold">{RECOVERY_DISCLAIMER.toLowerCase()}</span>
+        We are dedicated to helping every client pursue full recovery across bank, card, investment, and
+        crypto cases. {RECOVERY_DISCLAIMER}
       </p>
     </Section>
   );

@@ -20,13 +20,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Lost money to a scam? We help you organise your evidence and pursue the right channels. Recovery is never guaranteed.",
+          "Lost money to a scam? Over 389,000 successful recoveries across 44 U.S. states, 84 countries, and 4 continents, with a 91% recovery success rate.",
       },
       { property: "og:title", content: "Fundora Recovery — Clear next steps after a scam" },
       {
         property: "og:description",
         content:
-          "We help fraud victims organise evidence, dispute transactions and report to the appropriate authorities. Recovery is never guaranteed.",
+          "We help fraud victims organise evidence, dispute transactions and report to the appropriate authorities—with a 91% recovery success rate across eligible cases.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

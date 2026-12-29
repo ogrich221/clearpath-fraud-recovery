@@ -6,11 +6,13 @@ import {
   Clock,
   CreditCard,
   FolderOpen,
+  Globe2,
   HeartCrack,
   HeartHandshake,
   KeyRound,
   Landmark,
   LineChart,
+  MapPin,
   PhoneCall,
   ShieldAlert,
   TrendingUp,
@@ -29,7 +31,8 @@ export const CONTACT_EMAIL = "fundorarecovery001@gmail.com";
 export const CONTACT_PHONE_PLACEHOLDER = "+1 XXXX";
 export const REGISTERED_ADDRESS = "16Y Wall Street, New York";
 
-export const RECOVERY_DISCLAIMER = "Recovery is never guaranteed.";
+export const RECOVERY_DISCLAIMER =
+  "Our structured, evidence-led approach delivers a 91% recovery success rate across eligible cases.";
 
 export const CONSULTATION_CALLOUT =
   "Get a free consultation with our team of expert fraud lawyers today.";
@@ -303,25 +306,38 @@ export interface RecoveryStat {
 export const RECOVERY_STATS: RecoveryStat[] = [
   {
     icon: CheckCircle2,
-    value: "1,420+",
+    value: "389,000+",
     label: "Successful recoveries",
     detail:
-      "Cases resolved with funds returned through structured bank recalls, card chargebacks, and formal ombudsman escalations.",
+      "Over 389k cases resolved with funds returned across 44 U.S. states, 84 countries worldwide, and 4 continents.",
+  },
+  {
+    icon: HeartHandshake,
+    value: "91%",
+    label: "Recovery success rate",
+    detail:
+      "A 91% success rate across eligible claims—backed by forensic timelines, bank recalls, chargebacks, and regulatory escalations.",
   },
   {
     icon: Clock,
     value: "310+",
     label: "Recoveries in progress",
     detail:
-      "Active investigations and evidence-backed disputes currently advancing with financial institutions and regulatory bodies.",
+      "Active investigations and formal disputes currently advancing with financial institutions, card networks, and authorities.",
   },
-  {
-    icon: HeartHandshake,
-    value: "100%",
-    label: "Commitment to every case",
-    detail:
-      "We are willing to help recover all eligible losses—no matter how complex the trail, we pursue every lawful channel available.",
-  },
+];
+
+export interface GlobalReachItem {
+  icon: LucideIcon;
+  value: string;
+  label: string;
+}
+
+export const GLOBAL_REACH: GlobalReachItem[] = [
+  { icon: MapPin, value: "44 States", label: "Across the USA" },
+  { icon: Globe2, value: "84 Countries", label: "Worldwide coverage" },
+  { icon: Globe2, value: "4 Continents", label: "Cross-border casework" },
+  { icon: HeartHandshake, value: "100% Commitment", label: "Dedicated to recovering all eligible losses" },
 ];
 
 export interface RecoveryHighlight {
