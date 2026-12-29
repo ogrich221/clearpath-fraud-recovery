@@ -1,8 +1,9 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { MailCheck, ShieldAlert } from "lucide-react";
+import { Check, MailCheck, ShieldAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { GoogleButton } from "@/components/portal/GoogleButton";
+import { CountryField } from "@/components/portal/CountryField";
 import { TextField, fieldErrors } from "@/components/portal/fields";
 import { InlineError } from "@/components/portal/ui";
 import { PageHeader } from "@/components/site/Section";
@@ -38,11 +39,34 @@ function StartClaim() {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const values = { fullName, country, email, phone, password, consent };
+  const current = startClaimSchema.safeParse(values);
+  const currentErrors = current.success ? {} : fieldErrors(current.error.issues);
+  const complete = ORDER.filter((key) => !currentErrors[key]).length;
+
+  function validateField(id: string) {
+    const key = id.replace("claim-", "");
+    if (ORDER.some((field) => field === key)) {
+      setErrors((previous) => {
+        const next = { ...previous };
+        if (currentErrors[key]) next[key] = currentErrors[key];
+        else delete next[key];
+        return next;
+      });
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFailure(null);
-    const parsed = startClaimSchema.safeParse({ fullName, country, email, phone, password, consent });
+    const parsed = startClaimSchema.safeParse({
+      fullName,
+      country,
+      email,
+      phone,
+      password,
+      consent,
+    });
     if (!parsed.success) {
       const next = fieldErrors(parsed.error.issues);
       setErrors(next);
@@ -52,29 +76,40 @@ function StartClaim() {
     }
     setErrors({});
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
-        data: { full_name: parsed.data.fullName, phone: parsed.data.phone, country: parsed.data.country },
-      },
-    });
-    setBusy(false);
-    if (error) {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth`,
+          data: {
+            full_name: parsed.data.fullName,
+            phone: parsed.data.phone,
+            country: parsed.data.country,
+          },
+        },
+      });
+      if (error) {
+        setFailure(
+          error.status === 429
+            ? "Too many attempts just now. Please wait a few minutes and try again."
+            : "Your account could not be created. Please check your details and try again.",
+        );
+        return;
+      }
+      if (data.session && hasConfirmedEmail(data.user)) {
+        await navigate({ to: "/portal", replace: true });
+        return;
+      }
+      if (data.session) await supabase.auth.signOut();
+      setSentTo(parsed.data.email);
+    } catch {
       setFailure(
-        error.status === 429
-          ? "Too many attempts just now. Please wait a few minutes and try again."
-          : "Your account could not be created. Please check your details and try again.",
+        "We could not connect to open your account. Your details are still here; please try again.",
       );
-      return;
+    } finally {
+      setBusy(false);
     }
-    if (data.session && hasConfirmedEmail(data.user)) {
-      await navigate({ to: "/portal", replace: true });
-      return;
-    }
-    if (data.session) await supabase.auth.signOut();
-    setSentTo(parsed.data.email);
   }
 
   return (
@@ -91,27 +126,78 @@ function StartClaim() {
               <MailCheck aria-hidden="true" className="size-10 text-teal-deep" />
               <h2 className="mt-4 text-2xl font-semibold">Check your email to confirm</h2>
               <p className="mt-3 text-muted-foreground">
-                We have sent a confirmation link to <strong className="text-foreground">{sentTo}</strong>. Open it
-                to activate your account, then sign in to submit your claim. If you already have an account with
-                this address, sign in instead.
+                We have sent a confirmation link to{" "}
+                <strong className="text-foreground">{sentTo}</strong>. Open it to activate your
+                account, then sign in to submit your claim. If you already have an account with this
+                address, sign in instead.
               </p>
               <p className="mt-3 font-medium">
-                We will never ask for passwords, PINs, one-time codes, card numbers, seed phrases or remote access.
+                We will never ask for passwords, PINs, one-time codes, card numbers, seed phrases or
+                remote access.
               </p>
               <Button asChild variant="cta" size="xl" className="mt-6">
                 <Link to="/auth">Go to sign in</Link>
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="rounded-2xl border bg-card p-6 shadow-soft sm:p-8">
+            <form
+              onSubmit={handleSubmit}
+              onBlur={(event) => validateField(event.target.id)}
+              onChange={(event) => {
+                const target = event.target;
+                if (target instanceof HTMLInputElement) {
+                  const key = target.id.replace("claim-", "");
+                  const parsed = startClaimSchema.safeParse({
+                    ...values,
+                    [key]: target.type === "checkbox" ? target.checked : target.value,
+                  });
+                  const next = parsed.success ? {} : fieldErrors(parsed.error.issues);
+                  setErrors((previous) => {
+                    if (!previous[key]) return previous;
+                    const updated = { ...previous };
+                    if (next[key]) updated[key] = next[key];
+                    else delete updated[key];
+                    return updated;
+                  });
+                }
+              }}
+              noValidate
+              aria-busy={busy}
+              className="rounded-2xl border bg-card p-6 shadow-soft sm:p-8"
+            >
+              <div className="mb-6 border-b pb-6">
+                <h2 className="text-2xl font-semibold">Your account details</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  All fields are required. Confirm your email after creating your account.
+                </p>
+                <div className="mt-4 flex items-center justify-between gap-3 text-sm">
+                  <span className="font-medium">Account setup</span>
+                  <span className="text-muted-foreground">
+                    {complete} of {ORDER.length} details complete
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Account details completed"
+                  aria-valuenow={complete}
+                  aria-valuemin={0}
+                  aria-valuemax={ORDER.length}
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist"
+                >
+                  <div
+                    className="h-full rounded-full bg-teal-deep transition-all"
+                    style={{ width: `${(complete / ORDER.length) * 100}%` }}
+                  />
+                </div>
+              </div>
               <div
                 role="note"
                 className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl bg-teal-wash p-4 text-[0.95rem]"
               >
                 <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 text-teal-deep" />
                 <p>
-                  <strong>We never ask for:</strong> {NEVER_ASK.join(", ")}. The only password on this page is a
-                  new one you create for this site.
+                  <strong>We never ask for:</strong> {NEVER_ASK.join(", ")}. The only password on
+                  this page is a new one you create for this site.
                 </p>
               </div>
 
@@ -127,13 +213,19 @@ function StartClaim() {
                     onChange={(e) => setFullName(e.target.value)}
                     error={errors["fullName"]}
                   />
-                  <TextField
+                  <CountryField
                     id="claim-country"
                     label="Country you live in"
-                    autoComplete="country-name"
-                    maxLength={60}
                     value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    onChange={(value) => {
+                      setCountry(value);
+                      setErrors((previous) => {
+                        const next = { ...previous };
+                        delete next["country"];
+                        return next;
+                      });
+                    }}
+                    disabled={busy}
                     error={errors["country"]}
                   />
                 </div>
@@ -187,6 +279,14 @@ function StartClaim() {
                     onChange={(e) => setPassword(e.target.value)}
                     error={errors["password"]}
                   />
+                  <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                    {password.length >= 8 ? (
+                      <Check aria-hidden="true" className="size-4 text-teal-deep" />
+                    ) : null}
+                    {password.length >= 8
+                      ? "Minimum password length met."
+                      : "Use 8 or more characters for your account password."}
+                  </p>
                 </div>
               </fieldset>
 
@@ -200,17 +300,27 @@ function StartClaim() {
                     aria-describedby={errors["consent"] ? "claim-consent-error" : undefined}
                     className="mt-1 size-5 border-input"
                   />
-                  <Label htmlFor="claim-consent" className="text-[0.95rem] font-normal leading-relaxed">
-                    I agree that Fundora Recovery may store these details to open my client account and contact me
-                    about my claim. I have read the{" "}
-                    <Link to="/privacy" className="font-semibold text-teal-deep underline underline-offset-4">
+                  <Label
+                    htmlFor="claim-consent"
+                    className="text-[0.95rem] font-normal leading-relaxed"
+                  >
+                    I agree that Fundora Recovery may store these details to open my client account
+                    and contact me about my claim. I have read the{" "}
+                    <Link
+                      to="/privacy"
+                      className="font-semibold text-teal-deep underline underline-offset-4"
+                    >
                       Privacy notice
                     </Link>
                     .
                   </Label>
                 </div>
                 {errors["consent"] ? (
-                  <p id="claim-consent-error" role="alert" className="mt-2 text-sm font-medium text-destructive">
+                  <p
+                    id="claim-consent-error"
+                    role="alert"
+                    className="mt-2 text-sm font-medium text-destructive"
+                  >
                     {errors["consent"]}
                   </p>
                 ) : null}
@@ -218,7 +328,13 @@ function StartClaim() {
 
               <InlineError message={failure} />
 
-              <Button type="submit" variant="cta" size="xl" disabled={busy} className="mt-8 w-full sm:w-auto">
+              <Button
+                type="submit"
+                variant="cta"
+                size="xl"
+                disabled={busy}
+                className="mt-8 w-full sm:w-auto"
+              >
                 {busy ? "Opening your account…" : "Start your claim"}
               </Button>
               <p className="mt-4 text-sm text-muted-foreground">
@@ -226,7 +342,8 @@ function StartClaim() {
               </p>
 
               <div className="my-7 flex items-center gap-3 text-sm text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-border" /> or{" "}
+                <span className="h-px flex-1 bg-border" />
               </div>
               <GoogleButton
                 label="Sign up with Google"
@@ -235,7 +352,10 @@ function StartClaim() {
               />
               <p className="mt-6 text-[0.95rem] text-muted-foreground">
                 Already have an account?{" "}
-                <Link to="/auth" className="font-semibold text-teal-deep underline underline-offset-4">
+                <Link
+                  to="/auth"
+                  className="font-semibold text-teal-deep underline underline-offset-4"
+                >
                   Client sign in
                 </Link>
               </p>

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { AdminTitle, BackLink, Badge, Card, DataState, Empty, ReasonDialog, inputClass } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { CountryField } from "@/components/portal/CountryField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdmin, useAdminAction, useAdminQuery } from "@/hooks/use-admin";
@@ -106,10 +107,7 @@ function UserView({ user }: { user: UserDetail }) {
                 <Input id="user-phone" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} className={`${inputClass} mt-2`} />
               </div>
               <div>
-                <Label htmlFor="user-country" className="font-semibold">
-                  Country
-                </Label>
-                <Input id="user-country" maxLength={60} value={country} onChange={(e) => setCountry(e.target.value)} className={`${inputClass} mt-2`} />
+                <CountryField id="user-country" value={country} onChange={setCountry} disabled={isSample || busy} />
               </div>
               <div className="sm:col-span-2">
                 <Button type="submit" variant="cta" className="h-11" disabled={isSample || busy}>

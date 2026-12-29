@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Searchable country selection across account creation and profile editing; live account-form feedback and desktop/mobile checks (confirmation email delivery not retested)
+
 - [x] Fundora Recovery site: 10 pages, contact form stored and emailed to the project owner
 - [x] Homepage scam chooser, rotating topics and pre-selected consultation options
 - [x] Start your claim form, client sign-in and secure client area (Overview, My Case, Documents, Messages, Payments, Settings)

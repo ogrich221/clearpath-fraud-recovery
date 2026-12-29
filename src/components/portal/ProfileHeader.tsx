@@ -18,6 +18,7 @@ import { personalDetailsSchema } from "@/lib/claim-schema";
 import { initials } from "@/lib/portal-data";
 
 import { TextField, fieldErrors } from "./fields";
+import { CountryField } from "./CountryField";
 import { InlineError } from "./ui";
 
 export function ProfileHeader() {
@@ -145,13 +146,11 @@ function EditProfile() {
             onChange={(e) => setPhone(e.target.value)}
             error={errors["phone"]}
           />
-          <TextField
+          <CountryField
             id="profile-country"
             label="Country"
-            autoComplete="country-name"
-            maxLength={60}
             value={country}
-            onChange={(e) => setCountry(e.target.value)}
+            onChange={setCountry}
             error={errors["country"]}
           />
           <InlineError message={failure} />
