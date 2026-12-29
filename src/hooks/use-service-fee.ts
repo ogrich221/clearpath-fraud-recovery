@@ -24,7 +24,7 @@ const SAMPLE_FEE: ServiceFeeState = {
 };
 
 export function useServiceFee() {
-  const { isSample } = usePortal();
+  const { isSample, refresh } = usePortal();
   const loadFee = useServerFn(getClientServiceFee);
   const [serviceFee, setServiceFee] = useState<ServiceFeeState>(() =>
     isSample ? SAMPLE_FEE : EMPTY_SERVICE_FEE,
@@ -39,7 +39,13 @@ export function useServiceFee() {
     setRefreshing(true);
     try {
       const serverFee = await loadFee();
-      setServiceFee(parseServiceFee(serverFee));
+      const parsed = parseServiceFee(serverFee);
+      setServiceFee((prev) => {
+        if (prev.updated_at !== parsed.updated_at && parsed.updated_at !== null) {
+          void refresh();
+        }
+        return parsed;
+      });
     } catch {
       const { data: authData } = await supabase.auth.getUser();
       const raw = authData.user?.app_metadata?.["service_fee"];
@@ -47,7 +53,7 @@ export function useServiceFee() {
     } finally {
       setRefreshing(false);
     }
-  }, [isSample, loadFee]);
+  }, [isSample, loadFee, refresh]);
 
   useEffect(() => {
     void refreshFee();

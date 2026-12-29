@@ -9,7 +9,7 @@ import { EMPTY_SERVICE_FEE, parseServiceFee, type ServiceFeeState } from "./serv
 
 /** Every function here runs as the signed-in client, so the database's own access rules apply. */
 
-export const getClientServiceFee = createServerFn({ method: "GET" })
+export const getClientServiceFee = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ServiceFeeState> => {
     const { data, error } = await supabaseAdmin.auth.admin.getUserById(context.userId);
