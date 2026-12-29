@@ -162,13 +162,17 @@ function Password() {
           <Label htmlFor="admin-current-password" className="font-semibold">
             Current password
           </Label>
-          <Input id="admin-current-password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} className={`${inputClass} mt-2`} />
+          <div className="mt-2">
+            <Input id="admin-current-password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
+          </div>
         </div>
         <div>
           <Label htmlFor="admin-new-password" className="font-semibold">
             New password
           </Label>
-          <Input id="admin-new-password" type="password" autoComplete="new-password" required maxLength={72} value={next} onChange={(e) => setNext(e.target.value)} className={`${inputClass} mt-2`} />
+          <div className="mt-2">
+            <Input id="admin-new-password" type="password" autoComplete="new-password" required maxLength={72} value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
+          </div>
         </div>
         <div className="sm:col-span-2">
           <Button type="submit" variant="cta" className="h-11" disabled={isSample || busy}>

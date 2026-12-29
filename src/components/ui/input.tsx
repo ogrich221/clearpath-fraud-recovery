@@ -1,9 +1,12 @@
 import * as React from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { cn } from "@/lib/utils";
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {
+    // Every password box gets the show/hide eye, so no screen can miss it.
+    if (type === "password") return <PasswordInput className={className} ref={ref} {...props} />;
     return (
       <input
         type={type}
