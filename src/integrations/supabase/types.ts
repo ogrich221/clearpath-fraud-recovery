@@ -597,6 +597,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
+          avatar_url: string
           country: string
           created_at: string
           full_name: string
@@ -604,12 +607,16 @@ export type Database = {
           notify_case_updates: boolean
           notify_messages: boolean
           phone: string
+          profile_pin: string
           suspended_at: string | null
           suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -617,11 +624,15 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -629,6 +640,7 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string

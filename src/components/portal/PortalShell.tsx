@@ -19,6 +19,7 @@ import { Wordmark } from "@/components/site/Wordmark";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { usePortal } from "@/hooks/use-portal";
 import { supabase } from "@/integrations/supabase/client";
+import { clearPinUnlocked } from "@/lib/pin-gate";
 import { initials } from "@/lib/portal-data";
 import { replyWaiting } from "@/lib/portal-updates";
 import { recordActivity } from "@/lib/session";
@@ -70,15 +71,24 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 function AccountSummary() {
   const { data } = usePortal();
   const name = data.profile?.full_name.trim() || "Your profile";
+  const avatarUrl = data.profile?.avatar_url;
   return (
     <div className="rounded-xl border border-navy-line bg-on-navy/5 p-3.5">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="grid size-10 shrink-0 place-content-center rounded-full bg-teal font-display text-sm font-bold text-navy"
-        >
-          {initials(data.profile?.full_name ?? "", data.email)}
-        </span>
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt={name}
+            className="size-10 shrink-0 rounded-full object-cover ring-2 ring-teal/50"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-content-center rounded-full bg-teal font-display text-sm font-bold text-navy"
+          >
+            {initials(data.profile?.full_name ?? "", data.email)}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate font-semibold text-on-navy">{name}</p>
           <p className="truncate text-sm text-on-navy-muted" title={data.email}>
@@ -126,6 +136,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
 
   async function handleLogOut() {
     setOpen(false);
+    clearPinUnlocked();
     await recordActivity("signed_out");
     await queryClient.cancelQueries();
     queryClient.clear();

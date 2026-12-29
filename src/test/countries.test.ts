@@ -19,6 +19,7 @@ describe("country selection", () => {
         email: "test@example.com",
         phone: "+1 555 0100",
         password: "a-new-password",
+        profilePin: "482910",
         consent: true,
       });
       expect(result.success, country.name).toBe(true);

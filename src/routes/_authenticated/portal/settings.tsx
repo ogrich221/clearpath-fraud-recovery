@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, History, KeyRound, MailCheck, Trash2 } from "lucide-react";
+import { Download, Eye, EyeOff, History, KeyRound, MailCheck, ShieldCheck, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePortal } from "@/hooks/use-portal";
 import { supabase } from "@/integrations/supabase/client";
+import { profilePinSchema } from "@/lib/claim-schema";
 import { ACTIVITY_LABELS, formatDateTime } from "@/lib/portal-data";
 import { requestAccountDeletion } from "@/lib/portal.functions";
 import { recordActivity } from "@/lib/session";
@@ -37,6 +38,7 @@ function SettingsPage() {
     <>
       <PageTitle title="Settings" intro="Manage your password, contact preferences and personal data." />
       <div className="space-y-6">
+        <PinPanel />
         <PasswordPanel />
         <EmailAccessPanel />
         <NotificationsPanel />
@@ -44,6 +46,86 @@ function SettingsPage() {
         <ActivityPanel />
       </div>
     </>
+  );
+}
+
+function PinPanel() {
+  const { data, userId, isSample, refresh } = usePortal();
+  const savedPin = data.profile?.profile_pin ?? "";
+  const [reveal, setReveal] = useState(false);
+  const [nextPin, setNextPin] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSavePin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFailure(null);
+    const parsed = profilePinSchema.safeParse(nextPin);
+    if (!parsed.success) {
+      setFailure(parsed.error.issues[0]?.message ?? "Please enter a 6-digit numeric PIN.");
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ profile_pin: parsed.data })
+      .eq("id", userId);
+    setSaving(false);
+    if (error) {
+      setFailure("Could not update your 6-digit PIN. Please try again.");
+      return;
+    }
+    setNextPin("");
+    await refresh();
+    toast.success("Profile PIN updated.");
+  }
+
+  return (
+    <Panel
+      title="6-digit Profile PIN"
+      description="Your 6-digit PIN is required to unlock your client profile after sign-in. You can check or change it here."
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-mist p-4">
+        <div className="flex items-center gap-3">
+          <ShieldCheck aria-hidden="true" className="size-5 text-teal-deep" />
+          <div>
+            <p className="text-sm text-muted-foreground">Current Profile PIN</p>
+            <p className="font-mono text-lg font-semibold tracking-[0.25em]">
+              {savedPin ? (reveal ? savedPin : "••••••") : "Not set"}
+            </p>
+          </div>
+        </div>
+        {savedPin ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setReveal((prev) => !prev)}
+          >
+            {reveal ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+            {reveal ? "Hide PIN" : "Check PIN"}
+          </Button>
+        ) : null}
+      </div>
+
+      <form onSubmit={handleSavePin} noValidate className="mt-5 max-w-md space-y-4">
+        <TextField
+          id="settings-profile-pin"
+          label="Set a new 6-digit PIN"
+          hint="Enter 6 numeric digits (0–9)."
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={6}
+          value={nextPin}
+          onChange={(e) => setNextPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          disabled={isSample || saving}
+        />
+        <InlineError message={failure} />
+        <Button type="submit" variant="cta" size="xl" disabled={isSample || saving}>
+          <KeyRound aria-hidden="true" /> {saving ? "Saving…" : "Update 6-digit PIN"}
+        </Button>
+      </form>
+    </Panel>
   );
 }
 

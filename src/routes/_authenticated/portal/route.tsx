@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
 
+import { PinGate } from "@/components/portal/PinGate";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { LogoLoader } from "@/components/site/LogoLoader";
 import { Button } from "@/components/ui/button";
@@ -27,9 +28,11 @@ function PortalLayout() {
   const { userId, email } = Route.useRouteContext();
   return (
     <PortalProvider userId={userId} email={email}>
-      <PortalShell>
-        <Outlet />
-      </PortalShell>
+      <PinGate userId={userId}>
+        <PortalShell>
+          <Outlet />
+        </PortalShell>
+      </PinGate>
     </PortalProvider>
   );
 }

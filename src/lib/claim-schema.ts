@@ -41,6 +41,11 @@ export const personalDetailsSchema = z.object({
     .regex(/^[+\d][\d\s().-]*$/, { message: "Use digits, spaces and + only." }),
 });
 
+export const profilePinSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, { message: "Please enter a 6-digit numeric PIN." });
+
 export const startClaimSchema = personalDetailsSchema.omit({ fullName: true }).extend({
   firstName: z
     .string()
@@ -62,6 +67,7 @@ export const startClaimSchema = personalDetailsSchema.omit({ fullName: true }).e
     .string()
     .min(8, { message: "Use at least 8 characters." })
     .max(72, { message: "Use 72 characters or fewer." }),
+  profilePin: profilePinSchema,
   consent: z.boolean().refine((value) => value === true, {
     message: "Please tick the box so we can open your secure account.",
   }),
