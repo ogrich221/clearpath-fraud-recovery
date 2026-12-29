@@ -597,9 +597,6 @@ export type Database = {
       }
       profiles: {
         Row: {
-          approved_at: string | null
-          approved_by: string | null
-          avatar_url: string
           country: string
           created_at: string
           full_name: string
@@ -607,16 +604,12 @@ export type Database = {
           notify_case_updates: boolean
           notify_messages: boolean
           phone: string
-          profile_pin: string
           suspended_at: string | null
           suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          approved_at?: string | null
-          approved_by?: string | null
-          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -624,15 +617,11 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
-          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
-          approved_at?: string | null
-          approved_by?: string | null
-          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -640,7 +629,6 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
-          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
@@ -682,8 +670,6 @@ export type Database = {
         Returns: string
       }
       admin_audit_verify: { Args: Record<PropertyKey, never>; Returns: Json }
-      client_access_status: { Args: Record<PropertyKey, never>; Returns: Json }
-      verify_profile_pin: { Args: { _pin: string }; Returns: boolean }
       admin_conversations: {
         Args: Record<PropertyKey, never>
         Returns: {
