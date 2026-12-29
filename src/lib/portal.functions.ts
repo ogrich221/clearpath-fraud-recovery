@@ -1,11 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 import { claimDetailsSchema, messageSchema } from "./claim-schema";
 import { tellOwner } from "./owner-notify.server";
+import { EMPTY_SERVICE_FEE, parseServiceFee, type ServiceFeeState } from "./service-fee";
 
 /** Every function here runs as the signed-in client, so the database's own access rules apply. */
+
+export const getClientServiceFee = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ServiceFeeState> => {
+    const { data, error } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (error || !data.user) return EMPTY_SERVICE_FEE;
+    const raw = (data.user.app_metadata ?? {})["service_fee"];
+    return parseServiceFee(raw);
+  });
 
 export const submitClaim = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -147,7 +147,16 @@ function UserView({ user }: { user: UserDetail }) {
             )}
           </Card>
 
-          <ServiceFeeCard fixedUserId={user.id} initialFee={user.service_fee} />
+          <ServiceFeeCard
+            fixedUserId={user.id}
+            initialFee={user.service_fee}
+            fixedUserSummary={{
+              name: user.full_name || "Name not given",
+              email: user.email,
+              country: user.country || "Not provided",
+              status: user.status,
+            }}
+          />
         </div>
 
         <div className="space-y-6">

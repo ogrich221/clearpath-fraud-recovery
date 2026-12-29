@@ -14,7 +14,7 @@ import { downloadCsv, useAdmin, useAdminAction, useAdminQuery } from "@/hooks/us
 import { SAMPLE_USERS } from "@/lib/admin-sample";
 import { USER_STATUS_LABELS, type UserStatus } from "@/lib/admin-types";
 import { adminExport, adminInviteUser, adminListUsers, adminUserAction } from "@/lib/admin.functions";
-import { formatDate } from "@/lib/portal-data";
+import { formatDate, formatMoney } from "@/lib/portal-data";
 
 export const Route = createFileRoute("/_authenticated/admin/users/")({
   validateSearch: (s: Record<string, unknown>): { q?: string; status?: string; page?: number } => {
@@ -146,6 +146,7 @@ function UsersPage() {
                       <TableHead>Email</TableHead>
                       <TableHead>Country</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Fee for services</TableHead>
                       <TableHead>Date joined</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
@@ -158,6 +159,11 @@ function UsersPage() {
                         <TableCell>{row.country || "—"}</TableCell>
                         <TableCell>
                           <Badge tone={STATUS_TONES[row.status]}>{USER_STATUS_LABELS[row.status]}</Badge>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap font-medium">
+                          {row.service_fee
+                            ? formatMoney(row.service_fee.balance, row.service_fee.currency)
+                            : "$0.00"}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">{formatDate(row.created_at)}</TableCell>
                         <TableCell className="text-right">

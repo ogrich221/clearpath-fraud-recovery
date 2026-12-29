@@ -9,6 +9,7 @@ import {
   FolderOpen,
   MessageSquare,
   ReceiptText,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,8 +18,9 @@ import { ProfileHeader } from "@/components/portal/ProfileHeader";
 import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { usePortal } from "@/hooks/use-portal";
+import { useServiceFee } from "@/hooks/use-service-fee";
 import { statusLabel } from "@/lib/claim-schema";
-import { formatDateTime } from "@/lib/portal-data";
+import { formatDateTime, formatMoney } from "@/lib/portal-data";
 import { replyWaiting, teamUpdates, type TeamUpdate } from "@/lib/portal-updates";
 
 export const Route = createFileRoute("/_authenticated/portal/")({
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/portal/")({
 });
 
 type QuickLinkProps = {
-  to: "/portal/case" | "/portal/documents" | "/portal/messages";
+  to: "/portal/case" | "/portal/documents" | "/portal/messages" | "/portal/payments";
   icon: LucideIcon;
   label: string;
   detail: string;
@@ -94,6 +96,7 @@ function LatestUpdates({ updates }: { updates: TeamUpdate[] }) {
 
 function Overview() {
   const { data } = usePortal();
+  const { serviceFee } = useServiceFee();
   const record = data.caseRecord;
   const firstName = data.profile?.full_name.trim().split(/\s+/)[0];
 
@@ -106,7 +109,7 @@ function Overview() {
       <div className="space-y-6">
         <ProfileHeader />
 
-        <nav aria-label="Quick links" className="grid gap-4 sm:grid-cols-3">
+        <nav aria-label="Quick links" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickLink
             to="/portal/case"
             icon={FileText}
@@ -127,6 +130,16 @@ function Overview() {
               replyWaiting(data.messages)
                 ? "New reply from your case officer"
                 : `${data.messages.length} ${data.messages.length === 1 ? "message" : "messages"}`
+            }
+          />
+          <QuickLink
+            to="/portal/payments"
+            icon={Wallet}
+            label="Fee for services"
+            detail={
+              serviceFee.balance > 0
+                ? `${formatMoney(serviceFee.balance, serviceFee.currency)} due`
+                : "Settled ($0.00)"
             }
           />
         </nav>

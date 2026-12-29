@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ReceiptText, ShieldAlert, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, Minus, Plus, ReceiptText, RefreshCw, ShieldAlert, Wallet } from "lucide-react";
 
 import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { usePortal } from "@/hooks/use-portal";
-import { supabase } from "@/integrations/supabase/client";
+import { useServiceFee } from "@/hooks/use-service-fee";
 import { formatDate, formatDateTime, formatMoney, type CaseInvoice } from "@/lib/portal-data";
-import { EMPTY_SERVICE_FEE, parseServiceFee, type ServiceFeeState } from "@/lib/service-fee";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/portal/payments")({
@@ -23,36 +21,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function Payments() {
-  const { data, isSample } = usePortal();
-  const [serviceFee, setServiceFee] = useState<ServiceFeeState>(EMPTY_SERVICE_FEE);
+  const { data } = usePortal();
+  const { serviceFee, refreshing, refreshFee } = useServiceFee();
   const invoices = data.invoices.filter((item) => item.kind === "invoice");
   const receipts = data.invoices.filter((item) => item.kind === "receipt");
-
-  useEffect(() => {
-    if (isSample) {
-      setServiceFee({
-        balance: 150,
-        currency: "USD",
-        updated_at: "2026-12-29T10:00:00Z",
-        entries: [
-          {
-            id: "sample-fee-1",
-            operation: "add",
-            amount: 150,
-            currency: "USD",
-            description: "Fee for services",
-            created_at: "2026-12-29T10:00:00Z",
-            balance_after: 150,
-          },
-        ],
-      });
-      return;
-    }
-    void supabase.auth.getUser().then(({ data: authData }) => {
-      const raw = authData.user?.app_metadata?.["service_fee"];
-      setServiceFee(parseServiceFee(raw));
-    });
-  }, [isSample, data]);
 
   return (
     <>
@@ -72,18 +44,30 @@ function Payments() {
 
         <Panel
           title="Fee for services"
-          description="Your current consultancy and case-preparation service fee, updated directly by our team."
+          description="Your current consultancy and case-preparation service fee, updated live by our team."
           action={
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold",
-                serviceFee.balance > 0
-                  ? "bg-notice text-notice-foreground"
-                  : "bg-teal-wash text-teal-deep",
-              )}
-            >
-              {serviceFee.balance > 0 ? "Payment due" : "Settled ($0.00)"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void refreshFee()}
+                disabled={refreshing}
+              >
+                <RefreshCw aria-hidden="true" className={cn("size-3.5", refreshing && "animate-spin")} />
+                {refreshing ? "Syncing…" : "Refresh"}
+              </Button>
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold",
+                  serviceFee.balance > 0
+                    ? "bg-notice text-notice-foreground"
+                    : "bg-teal-wash text-teal-deep",
+                )}
+              >
+                {serviceFee.balance > 0 ? "Payment due" : "Settled ($0.00)"}
+              </span>
+            </div>
           }
         >
           <div className="flex flex-col justify-between gap-4 rounded-xl bg-mist p-5 sm:flex-row sm:items-center">
