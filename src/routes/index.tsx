@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { ActNow } from "@/components/site/ActNow";
 import { CtaBand } from "@/components/site/CtaBand";
 import { FaqList } from "@/components/site/FaqList";
+import { MobileAppSection } from "@/components/site/MobileAppSection";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { RecoveryTrackRecord } from "@/components/site/RecoveryTrackRecord";
 import { ScanCode } from "@/components/site/ScanCode";
@@ -99,6 +100,8 @@ function Index() {
       </Section>
       {/* 7. Track record & recovery commitment */}
       <RecoveryTrackRecord />
+      {/* 8. Mobile app (iOS & Android) */}
+      <MobileAppSection />
       <CtaBand />
       {/* 8. Scan code to the site */}
       <ScanCode />
