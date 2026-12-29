@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ReceiptText, RefreshCw, ShieldAlert, Wallet } from "lucide-react";
+import { ArrowRight, Minus, Plus, ReceiptText, RefreshCw, Wallet } from "lucide-react";
 
 import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
@@ -30,18 +30,6 @@ function Payments() {
     <>
       <PageTitle title="Payments" intro="Your fee for services, agreed fee, invoices and receipts, in one place." />
       <div className="space-y-6">
-        <div
-          role="note"
-          className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border border-notice-border bg-notice p-4 text-[0.95rem] text-notice-foreground"
-        >
-          <ShieldAlert aria-hidden="true" className="mt-0.5 size-5" />
-          <p>
-            <strong>Transparent service fees only.</strong> The only amounts due are the official{" "}
-            <strong>Fee for services</strong> balance and invoices listed on this page. Never send
-            payments outside our official instructions.
-          </p>
-        </div>
-
         <Panel
           title="Fee for services"
           description="Your current consultancy and case-preparation service fee, updated live by our team."
