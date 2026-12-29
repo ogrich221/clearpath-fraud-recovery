@@ -6,6 +6,7 @@ import { CtaBand } from "@/components/site/CtaBand";
 import { FaqList } from "@/components/site/FaqList";
 import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { RecoveryTrackRecord } from "@/components/site/RecoveryTrackRecord";
+import { ScanCode } from "@/components/site/ScanCode";
 import { ScamHero } from "@/components/site/ScamHero";
 import { Section, SectionHeading } from "@/components/site/Section";
 import { ServiceCards } from "@/components/site/ServiceCards";
@@ -99,6 +100,8 @@ function Index() {
       {/* 7. Track record & recovery commitment */}
       <RecoveryTrackRecord />
       <CtaBand />
+      {/* 8. Scan code to the site */}
+      <ScanCode />
     </div>
   );
 }

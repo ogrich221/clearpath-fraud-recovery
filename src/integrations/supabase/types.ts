@@ -597,6 +597,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
+          avatar_url: string
           country: string
           created_at: string
           full_name: string
@@ -604,12 +607,16 @@ export type Database = {
           notify_case_updates: boolean
           notify_messages: boolean
           phone: string
+          profile_pin: string
           suspended_at: string | null
           suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -617,11 +624,15 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string
           country?: string
           created_at?: string
           full_name?: string
@@ -629,6 +640,7 @@ export type Database = {
           notify_case_updates?: boolean
           notify_messages?: boolean
           phone?: string
+          profile_pin?: string
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
@@ -701,6 +713,7 @@ export type Database = {
         }[]
       }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      client_access_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -710,6 +723,7 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
+      verify_profile_pin: { Args: { _pin: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin"

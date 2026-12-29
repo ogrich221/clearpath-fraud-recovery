@@ -27,6 +27,8 @@ export const SITE_IS_DRAFT = true;
 
 export const SITE_NAME = "Fundora Recovery";
 
+export { SITE_URL } from "./site-url";
+
 export const CONTACT_EMAIL = "fundorarecovery001@gmail.com";
 export const CONTACT_PHONE_PLACEHOLDER = "+1 XXXX";
 export const REGISTERED_ADDRESS = "16Y Wall Street, New York";

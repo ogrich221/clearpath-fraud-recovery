@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Home page scan code at the foot of the page, encoding the site address; verified by decoding the rendered code on desktop and mobile
+
 - [x] Searchable country selection across account creation and profile editing; live account-form feedback and desktop/mobile checks (confirmation email delivery not retested)
 
 - [x] Fundora Recovery site: 10 pages, contact form stored and emailed to the project owner
