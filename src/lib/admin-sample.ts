@@ -66,6 +66,7 @@ export const SAMPLE_AUDIT: AuditPage = {
 export const SAMPLE_OVERVIEW: Overview = {
   total_users: 3,
   pending_approvals: 0,
+  pending_users: [],
   open_cases: 2,
   awaiting_action: 1,
   unanswered_messages: 1,

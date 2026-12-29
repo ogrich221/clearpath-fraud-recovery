@@ -17,10 +17,15 @@ export const Route = createFileRoute("/_authenticated")({
     const { data: gateData } = await supabase.rpc("admin_gate");
     const gate = gateData as unknown as AdminGate | null;
     if (!gate?.has_role) {
-      const { data: accessData } = await supabase.rpc("client_access_status");
-      const access = accessData as unknown as ClientAccessStatus | null;
-      if (!canAccessClientPortal(data.user, access)) {
-        if (access?.suspended) {
+      const { data: accessData, error: accessError } = await supabase.rpc("client_access_status");
+      const rpcAccess = !accessError && accessData ? (accessData as unknown as ClientAccessStatus) : null;
+      const appApproved = data.user.app_metadata?.["approved"] === true;
+      const effectiveAccess: ClientAccessStatus = {
+        approved: rpcAccess?.approved === true || appApproved,
+        suspended: rpcAccess?.suspended === true,
+      };
+      if (!canAccessClientPortal(data.user, effectiveAccess)) {
+        if (effectiveAccess.suspended) {
           throw redirect({ to: "/auth", search: { suspended: true } });
         }
         throw redirect({ to: "/auth", search: { pending: true } });

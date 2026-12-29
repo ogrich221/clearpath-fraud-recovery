@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Eye, EyeOff, History, KeyRound, MailCheck, ShieldCheck, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { TextField } from "@/components/portal/fields";
@@ -51,7 +51,16 @@ function SettingsPage() {
 
 function PinPanel() {
   const { data, userId, isSample, refresh } = usePortal();
-  const savedPin = data.profile?.profile_pin ?? "";
+  const [metaPin, setMetaPin] = useState("");
+  useEffect(() => {
+    if (isSample) return;
+    void supabase.auth.getUser().then(({ data: authData }) => {
+      const val = authData.user?.user_metadata?.["profile_pin"];
+      if (typeof val === "string") setMetaPin(val);
+    });
+  }, [isSample, data.profile]);
+
+  const savedPin = data.profile?.profile_pin || metaPin;
   const [reveal, setReveal] = useState(false);
   const [nextPin, setNextPin] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
@@ -66,15 +75,17 @@ function PinPanel() {
       return;
     }
     setSaving(true);
+    const authRes = await supabase.auth.updateUser({ data: { profile_pin: parsed.data } });
     const { error } = await supabase
       .from("profiles")
       .update({ profile_pin: parsed.data })
       .eq("id", userId);
     setSaving(false);
-    if (error) {
+    if (authRes.error && error) {
       setFailure("Could not update your 6-digit PIN. Please try again.");
       return;
     }
+    setMetaPin(parsed.data);
     setNextPin("");
     await refresh();
     toast.success("Profile PIN updated.");

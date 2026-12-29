@@ -23,6 +23,7 @@ export interface AuditRow {
 export interface Overview {
   total_users: number;
   pending_approvals: number;
+  pending_users: UserRow[];
   open_cases: number;
   awaiting_action: number;
   unanswered_messages: number;

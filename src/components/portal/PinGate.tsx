@@ -32,10 +32,17 @@ export function PinGate({ userId, children }: { userId: string; children: ReactN
     setChecking(true);
     void (async () => {
       try {
-        const { data } = await supabase.rpc("client_access_status");
+        const [{ data: statusData, error: statusError }, { data: authData }] = await Promise.all([
+          supabase.rpc("client_access_status"),
+          supabase.auth.getUser(),
+        ]);
         if (cancelled) return;
-        const status = data as unknown as (ClientAccessStatus & { has_pin?: boolean }) | null;
-        setHasPin(status?.has_pin === true);
+        const status = !statusError && statusData
+          ? (statusData as unknown as ClientAccessStatus & { has_pin?: boolean })
+          : null;
+        const metaPin = authData.user?.user_metadata?.["profile_pin"];
+        const hasMetaPin = typeof metaPin === "string" && /^\d{6}$/.test(metaPin);
+        setHasPin(status?.has_pin === true || hasMetaPin);
       } catch {
         if (!cancelled) setHasPin(true);
       } finally {
@@ -58,11 +65,12 @@ export function PinGate({ userId, children }: { userId: string; children: ReactN
     setBusy(true);
     try {
       if (hasPin === false) {
+        const authSave = await supabase.auth.updateUser({ data: { profile_pin: parsed.data } });
         const { error: updateError } = await supabase
           .from("profiles")
           .update({ profile_pin: parsed.data })
           .eq("id", userId);
-        if (updateError) {
+        if (authSave.error && updateError) {
           setError("Could not save your 6-digit PIN. Please try again.");
           return;
         }
@@ -75,17 +83,27 @@ export function PinGate({ userId, children }: { userId: string; children: ReactN
       const { data: ok, error: rpcError } = await supabase.rpc("verify_profile_pin", {
         _pin: parsed.data,
       });
-      if (rpcError) {
-        setError("Could not verify your PIN right now. Please try again.");
+      if (!rpcError) {
+        if (!ok) {
+          setError("Incorrect 6-digit PIN. Please check and try again.");
+          setPin("");
+          return;
+        }
+        markPinUnlocked(userId);
+        setUnlocked(true);
         return;
       }
-      if (!ok) {
-        setError("Incorrect 6-digit PIN. Please check and try again.");
-        setPin("");
+
+      // Fallback if 0008 migration RPC isn't deployed yet: verify against auth user_metadata.profile_pin
+      const { data: authData } = await supabase.auth.getUser();
+      const metaPin = authData.user?.user_metadata?.["profile_pin"];
+      if (typeof metaPin === "string" && metaPin === parsed.data) {
+        markPinUnlocked(userId);
+        setUnlocked(true);
         return;
       }
-      markPinUnlocked(userId);
-      setUnlocked(true);
+      setError("Incorrect 6-digit PIN. Please check and try again.");
+      setPin("");
     } finally {
       setBusy(false);
     }

@@ -72,18 +72,91 @@ async function isAdminAccount(userId: string): Promise<boolean> {
   return (data?.length ?? 0) > 0;
 }
 
+function resolveUserStatus(args: {
+  suspendedAt: string | null | undefined;
+  deletionRequested: boolean;
+  invitedAt: string | null | undefined;
+  lastSignInAt: string | null | undefined;
+  approvedAt: string | null | undefined;
+  appMetadata: Record<string, unknown> | undefined;
+}): UserStatus {
+  if (args.suspendedAt) return "suspended";
+  if (args.deletionRequested) return "deletion_requested";
+  if (args.invitedAt && !args.lastSignInAt) return "invited";
+  const isApproved = Boolean(args.approvedAt) || args.appMetadata?.["approved"] === true;
+  if (!isApproved) return "pending_approval";
+  return "active";
+}
+
+async function loadAllClientUsers(): Promise<UserRow[]> {
+  const [profilesRes, authRes, rolesRes, requestsRes] = await Promise.all([
+    db.from("profiles").select("*").order("created_at", { ascending: false }),
+    db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    db.from("user_roles").select("user_id").eq("role", "admin"),
+    db.from("account_requests").select("user_id").eq("status", "pending"),
+  ]);
+  if (profilesRes.error) fail("Could not load client profiles.", profilesRes.error.message);
+  if (authRes.error) fail("Could not load client accounts.", authRes.error.message);
+
+  const adminIds = new Set((rolesRes.data ?? []).map((r) => r.user_id));
+  const deletionIds = new Set((requestsRes.data ?? []).map((r) => r.user_id));
+  const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
+
+  const rows: UserRow[] = [];
+  for (const authUser of authRes.data.users) {
+    if (adminIds.has(authUser.id)) continue;
+    const profile = profileMap.get(authUser.id);
+    const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
+    const appMeta = (authUser.app_metadata ?? {}) as Record<string, unknown>;
+    const fullName =
+      profile?.full_name ||
+      (typeof meta["full_name"] === "string" ? meta["full_name"] : "") ||
+      (typeof meta["name"] === "string" ? meta["name"] : "");
+    const country = profile?.country || (typeof meta["country"] === "string" ? meta["country"] : "");
+    const phone = profile?.phone || (typeof meta["phone"] === "string" ? meta["phone"] : "");
+    const status = resolveUserStatus({
+      suspendedAt: profile?.suspended_at,
+      deletionRequested: deletionIds.has(authUser.id),
+      invitedAt: authUser.invited_at,
+      lastSignInAt: authUser.last_sign_in_at,
+      approvedAt: (profile as { approved_at?: string | null } | undefined)?.approved_at,
+      appMetadata: appMeta,
+    });
+    rows.push({
+      id: authUser.id,
+      full_name: fullName,
+      email: authUser.email ?? "",
+      country,
+      phone,
+      status,
+      created_at: profile?.created_at ?? authUser.created_at,
+    });
+  }
+  rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  return rows;
+}
+
 /* ------------------------------- Overview ------------------------------- */
 
 export const adminOverview = createServerFn({ method: "GET" })
   .middleware([requireAdmin])
   .handler(async (): Promise<Overview> => {
-    const [counts, recent] = await Promise.all([
+    const [counts, recent, allUsers] = await Promise.all([
       db.rpc("admin_overview"),
       db.from("admin_audit_log").select(AUDIT_COLUMNS).order("seq", { ascending: false }).limit(8),
+      loadAllClientUsers(),
     ]);
     if (counts.error) fail("Could not load the overview.", counts.error.message);
     if (recent.error) fail("Could not load recent activity.", recent.error.message);
-    return { ...(counts.data as unknown as Omit<Overview, "recent">), recent: recent.data as AuditRow[] };
+    const pendingUsers = allUsers.filter((u) => u.status === "pending_approval");
+    const base = counts.data as unknown as Omit<Overview, "recent" | "pending_users">;
+    return {
+      ...base,
+      total_users: allUsers.length,
+      pending_approvals: pendingUsers.length,
+      pending_users: pendingUsers.slice(0, 10),
+      recent: recent.data as AuditRow[],
+    };
   });
 
 export const recordAdminLogin = createServerFn({ method: "POST" })
@@ -107,16 +180,17 @@ export const adminListUsers = createServerFn({ method: "GET" })
     z.object({ search: text(100).default(""), status: text(30).default(""), page }).parse(input),
   )
   .handler(async ({ data }): Promise<Paged<UserRow>> => {
-    const { data: rows, error } = await db.rpc("admin_list_users", {
-      _search: data.search,
-      _status: data.status,
-      _limit: PAGE_SIZE,
-      _offset: data.page * PAGE_SIZE,
-    });
-    if (error) fail("Could not load clients.", error.message);
+    const allUsers = await loadAllClientUsers();
+    const q = data.search.trim().toLowerCase();
+    const filtered = allUsers.filter(
+      (row) =>
+        (!data.status || row.status === data.status) &&
+        (!q || `${row.full_name} ${row.email} ${row.country}`.toLowerCase().includes(q)),
+    );
+    const start = data.page * PAGE_SIZE;
     return {
-      rows: rows.map(({ total: _total, ...row }) => ({ ...row, status: row.status as UserStatus })),
-      total: Number(rows[0]?.total ?? 0),
+      rows: filtered.slice(start, start + PAGE_SIZE),
+      total: filtered.length,
     };
   });
 
@@ -135,17 +209,14 @@ export const adminGetUser = createServerFn({ method: "GET" })
     if (!profile.data || !account.data.user || (await isAdminAccount(data.userId))) return null;
     const user = account.data.user;
     const requestId = request.data?.[0]?.id ?? null;
-    const status: UserStatus = profile.data.suspended_at
-      ? "suspended"
-      : requestId
-        ? "deletion_requested"
-        : user.invited_at && !user.last_sign_in_at
-          ? "invited"
-          : !user.email_confirmed_at
-            ? "unconfirmed"
-            : !profile.data.approved_at
-              ? "pending_approval"
-              : "active";
+    const status = resolveUserStatus({
+      suspendedAt: profile.data.suspended_at,
+      deletionRequested: Boolean(requestId),
+      invitedAt: user.invited_at,
+      lastSignInAt: user.last_sign_in_at,
+      approvedAt: (profile.data as { approved_at?: string | null }).approved_at,
+      appMetadata: (user.app_metadata ?? {}) as Record<string, unknown>,
+    });
     const name = profile.data.full_name || "Name not given";
     return {
       id: profile.data.id,
@@ -227,11 +298,26 @@ export const adminUserAction = createServerFn({ method: "POST" })
 
     return logged(context.userId, entry, async () => {
       if (data.action === "approve") {
-        const { error } = await db
+        const now = new Date().toISOString();
+        const existing = await db.auth.admin.getUserById(data.userId);
+        if (existing.error || !existing.data.user) fail("The account could not be loaded.", existing.error?.message);
+        const prevMeta = (existing.data.user.app_metadata ?? {}) as Record<string, unknown>;
+        const authUpdate = await db.auth.admin.updateUserById(data.userId, {
+          app_metadata: {
+            ...prevMeta,
+            approved: true,
+            approved_at: now,
+            approved_by: context.userId,
+          },
+        });
+        if (authUpdate.error) fail("The account could not be approved.", authUpdate.error.message);
+        const { error: profileError } = await db
           .from("profiles")
-          .update({ approved_at: new Date().toISOString(), approved_by: context.userId })
+          .update({ approved_at: now, approved_by: context.userId })
           .eq("id", data.userId);
-        if (error) fail("The account could not be approved.", error.message);
+        if (profileError && !profileError.message.includes("approved_at")) {
+          fail("The account could not be approved.", profileError.message);
+        }
       } else if (data.action === "suspend" || data.action === "reactivate") {
         const suspend = data.action === "suspend";
         const ban = await db.auth.admin.updateUserById(data.userId, { ban_duration: suspend ? "876000h" : "none" });

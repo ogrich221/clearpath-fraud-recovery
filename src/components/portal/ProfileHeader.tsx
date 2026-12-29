@@ -1,5 +1,5 @@
 import { Camera, Eye, EyeOff, Globe, KeyRound, Mail, MailCheck, Pencil, Phone, Trash2 } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -26,12 +26,41 @@ import { InlineError } from "./ui";
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
+async function resizeAvatarToDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const size = 192;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const minSide = Math.min(bitmap.width, bitmap.height);
+  const sx = (bitmap.width - minSide) / 2;
+  const sy = (bitmap.height - minSide) / 2;
+  ctx.drawImage(bitmap, sx, sy, minSide, minSide, 0, 0, size, size);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
 export function ProfileHeader() {
   const { data, isSample } = usePortal();
   const [pinVisible, setPinVisible] = useState(false);
+  const [metaFallback, setMetaFallback] = useState<{ pin: string; avatar: string }>({ pin: "", avatar: "" });
+
+  useEffect(() => {
+    if (isSample) return;
+    void supabase.auth.getUser().then(({ data: authData }) => {
+      const meta = authData.user?.user_metadata ?? {};
+      setMetaFallback({
+        pin: typeof meta["profile_pin"] === "string" ? meta["profile_pin"] : "",
+        avatar: typeof meta["avatar_url"] === "string" ? meta["avatar_url"] : "",
+      });
+    });
+  }, [isSample, data.profile]);
+
   const name = data.profile?.full_name.trim() || "Name not added yet";
-  const avatarUrl = data.profile?.avatar_url;
-  const savedPin = data.profile?.profile_pin ?? "";
+  const avatarUrl = data.profile?.avatar_url || metaFallback.avatar;
+  const savedPin = data.profile?.profile_pin || metaFallback.pin;
 
   const details = [
     { icon: Mail, label: "Email", value: data.email },
@@ -189,14 +218,29 @@ function EditProfile() {
       const { error: uploadError } = await supabase.storage
         .from("profile-avatars")
         .upload(path, avatarFile, { upsert: true, contentType: avatarFile.type });
-      if (uploadError) {
-        setSaving(false);
-        setFailure("Your profile picture could not be uploaded. Please try again.");
-        return;
+      if (!uploadError) {
+        const { data: urlData } = supabase.storage.from("profile-avatars").getPublicUrl(path);
+        nextAvatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+      } else {
+        try {
+          nextAvatarUrl = await resizeAvatarToDataUrl(avatarFile);
+        } catch {
+          setSaving(false);
+          setFailure("Your profile picture could not be saved. Please try a smaller image.");
+          return;
+        }
       }
-      const { data: urlData } = supabase.storage.from("profile-avatars").getPublicUrl(path);
-      nextAvatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
     }
+
+    await supabase.auth.updateUser({
+      data: {
+        full_name: parsed.data.fullName,
+        phone: parsed.data.phone,
+        country: parsed.data.country,
+        avatar_url: nextAvatarUrl,
+        ...(pinResult?.success ? { profile_pin: pinResult.data } : {}),
+      },
+    });
 
     const { error } = await supabase
       .from("profiles")
@@ -209,10 +253,26 @@ function EditProfile() {
       })
       .eq("id", userId);
 
-    setSaving(false);
-    if (error) {
-      setFailure("Your profile could not be saved. Please try again.");
-      return;
+    if (error && (error.message.includes("avatar_url") || error.message.includes("profile_pin"))) {
+      const fallback = await supabase
+        .from("profiles")
+        .update({
+          full_name: parsed.data.fullName,
+          phone: parsed.data.phone,
+          country: parsed.data.country,
+        })
+        .eq("id", userId);
+      setSaving(false);
+      if (fallback.error) {
+        setFailure("Your profile could not be saved. Please try again.");
+        return;
+      }
+    } else {
+      setSaving(false);
+      if (error) {
+        setFailure("Your profile could not be saved. Please try again.");
+        return;
+      }
     }
     await refresh();
     setOpen(false);

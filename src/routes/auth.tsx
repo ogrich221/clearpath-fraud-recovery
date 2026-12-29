@@ -90,15 +90,18 @@ function AuthPage() {
       setStep("sign-in");
       return;
     }
-    const { data: accessData } = await supabase.rpc("client_access_status");
-    const access = accessData as unknown as ClientAccessStatus | null;
-    if (access?.suspended) {
+    const { data: accessData, error: accessError } = await supabase.rpc("client_access_status");
+    const access = !accessError && accessData ? (accessData as unknown as ClientAccessStatus) : null;
+    const appApproved = userData.user.app_metadata?.["approved"] === true;
+    const isSuspended = access?.suspended === true;
+    const isApproved = access?.approved === true || appApproved;
+    if (isSuspended) {
       await supabase.auth.signOut();
       setFailure(SUSPENDED_MESSAGE);
       setStep("sign-in");
       return;
     }
-    if (!access?.approved) {
+    if (!isApproved) {
       await supabase.auth.signOut();
       setFailure(null);
       setStep("pending-approval");
