@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Search, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { AdminTitle, Badge, DataState, Empty, ExportButton, Pager, inputClass, tableWrap } from "@/components/admin/ui";
+import { AdminTitle, Badge, DataState, Empty, ExportButton, Pager, ReasonDialog, inputClass, tableWrap } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { downloadCsv, useAdmin, useAdminAction, useAdminQuery } from "@/hooks/use-admin";
 import { SAMPLE_USERS } from "@/lib/admin-sample";
 import { USER_STATUS_LABELS, type UserStatus } from "@/lib/admin-types";
-import { adminExport, adminInviteUser, adminListUsers } from "@/lib/admin.functions";
+import { adminExport, adminInviteUser, adminListUsers, adminUserAction } from "@/lib/admin.functions";
 import { formatDate } from "@/lib/portal-data";
 
 export const Route = createFileRoute("/_authenticated/admin/users/")({
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/admin/users/")({
 
 const STATUS_TONES: Record<UserStatus, "good" | "warn" | "bad" | "plain"> = {
   active: "good",
+  pending_approval: "warn",
   suspended: "bad",
   invited: "plain",
   unconfirmed: "plain",
@@ -50,6 +51,7 @@ function UsersPage() {
 
   const load = useServerFn(adminListUsers);
   const exportRows = useServerFn(adminExport);
+  const act = useServerFn(adminUserAction);
   const { run, busy } = useAdminAction();
   const query = useAdminQuery(
     ["users", q, status, page],
@@ -159,13 +161,26 @@ function UsersPage() {
                         </TableCell>
                         <TableCell className="whitespace-nowrap">{formatDate(row.created_at)}</TableCell>
                         <TableCell className="text-right">
-                          <Link
-                            to="/admin/users/$userId"
-                            params={{ userId: row.id }}
-                            className="font-semibold text-teal-deep underline-offset-4 hover:underline"
-                          >
-                            View<span className="sr-only"> {row.full_name}</span>
-                          </Link>
+                          <div className="inline-flex items-center justify-end gap-3">
+                            {row.status === "pending_approval" ? (
+                              <ReasonDialog
+                                trigger={<span className="font-semibold text-teal-deep">Approve</span>}
+                                title={`Approve ${row.full_name || row.email}?`}
+                                description="This client will be granted access to their profile and portal."
+                                confirmLabel="Approve"
+                                onConfirm={(reason) =>
+                                  run(() => act({ data: { userId: row.id, action: "approve", reason } }), "Client account approved.")
+                                }
+                              />
+                            ) : null}
+                            <Link
+                              to="/admin/users/$userId"
+                              params={{ userId: row.id }}
+                              className="font-semibold text-teal-deep underline-offset-4 hover:underline"
+                            >
+                              View<span className="sr-only"> {row.full_name}</span>
+                            </Link>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

@@ -10,22 +10,28 @@ import { Button } from "@/components/ui/button";
 import { LogoLoader } from "@/components/site/LogoLoader";
 import { supabase } from "@/integrations/supabase/client";
 import { canAccessAdmin, type AdminGate } from "@/lib/admin-access";
-import { hasConfirmedEmail } from "@/lib/client-access";
+import { hasConfirmedEmail, type ClientAccessStatus } from "@/lib/client-access";
 import { recordAdminLogin } from "@/lib/admin.functions";
 import { pageHead } from "@/lib/seo";
 import { recordActivity } from "@/lib/session";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { confirm?: boolean } =>
-    search["confirm"] === true || search["confirm"] === "true" || search["confirm"] === "1"
-      ? { confirm: true }
-      : {},
+  validateSearch: (search: Record<string, unknown>): { confirm?: boolean; pending?: boolean; suspended?: boolean } => {
+    const truthy = (value: unknown) => value === true || value === "true" || value === "1";
+    return {
+      ...(truthy(search["confirm"]) ? { confirm: true } : {}),
+      ...(truthy(search["pending"]) ? { pending: true } : {}),
+      ...(truthy(search["suspended"]) ? { suspended: true } : {}),
+    };
+  },
   head: () => pageHead("Client sign in", "Sign in to your secure Fundora Recovery client area."),
   component: AuthPage,
 });
 
 const SUSPENDED_MESSAGE =
   "This account has been suspended, so the client area is not available. Please contact our team if you think this is a mistake.";
+const PENDING_APPROVAL_MESSAGE =
+  "Your account is awaiting administrator approval. You will be able to access your client profile once an administrator approves your registration.";
 
 type Step = "checking" | "sign-in" | "forgot" | "forgot-sent";
 
@@ -38,9 +44,13 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const confirmationNotice = search.confirm
-    ? "Please confirm your email address before opening your client area. Check your inbox for the confirmation link."
-    : null;
+  const confirmationNotice = search.suspended
+    ? SUSPENDED_MESSAGE
+    : search.pending
+      ? PENDING_APPROVAL_MESSAGE
+      : search.confirm
+        ? "Please confirm your email address before opening your client area. Check your inbox for the confirmation link."
+        : null;
 
   /** Administrators are routed by role; everyone needs a confirmed email address. */
   async function proceed(record: boolean) {
@@ -79,6 +89,20 @@ function AuthPage() {
     if (!hasConfirmedEmail(userData.user)) {
       await supabase.auth.signOut();
       setFailure("Please confirm your email address before opening your client area. Check your inbox for the confirmation link.");
+      setStep("sign-in");
+      return;
+    }
+    const { data: accessData } = await supabase.rpc("client_access_status");
+    const access = accessData as unknown as ClientAccessStatus | null;
+    if (access?.suspended) {
+      await supabase.auth.signOut();
+      setFailure(SUSPENDED_MESSAGE);
+      setStep("sign-in");
+      return;
+    }
+    if (!access?.approved) {
+      await supabase.auth.signOut();
+      setFailure(PENDING_APPROVAL_MESSAGE);
       setStep("sign-in");
       return;
     }

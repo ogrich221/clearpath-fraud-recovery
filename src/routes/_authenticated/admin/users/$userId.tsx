@@ -57,7 +57,7 @@ function UserView({ user }: { user: UserDetail }) {
     void run(() => save({ data: { userId: user.id, fullName, phone, country } }), "Client details saved.");
   }
 
-  const action = (name: "suspend" | "reactivate" | "reset_link" | "approve_deletion" | "decline_deletion", done: string) =>
+  const action = (name: "approve" | "suspend" | "reactivate" | "reset_link" | "approve_deletion" | "decline_deletion", done: string) =>
     (reason: string) => run(() => act({ data: { userId: user.id, action: name, reason } }), done);
 
   return (
@@ -83,6 +83,11 @@ function UserView({ user }: { user: UserDetail }) {
                 <dt className="text-sm text-muted-foreground">Last sign-in</dt>
                 <dd className="mt-1 font-medium">{user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}</dd>
               </div>
+              {user.status === "pending_approval" ? (
+                <div className="sm:col-span-2 rounded-lg bg-notice p-3 text-[0.95rem] font-medium text-notice-foreground">
+                  This client is waiting for administrator approval before they can access their profile.
+                </div>
+              ) : null}
               {user.suspended_reason ? (
                 <div className="sm:col-span-2">
                   <dt className="text-sm text-muted-foreground">Reason for suspension</dt>
@@ -145,6 +150,15 @@ function UserView({ user }: { user: UserDetail }) {
         <div className="space-y-6">
           <Card title="Account actions" description="Each action asks for a reason and is recorded in the audit log.">
             <div className="flex flex-col items-start gap-3">
+              {user.status === "pending_approval" ? (
+                <ReasonDialog
+                  trigger={<span className="font-semibold text-teal-deep">Approve account</span>}
+                  title="Approve this client account?"
+                  description="The client will be able to sign in and access their profile and case portal."
+                  confirmLabel="Approve"
+                  onConfirm={action("approve", "Client account approved.")}
+                />
+              ) : null}
               <ReasonDialog
                 trigger="Send password reset link"
                 title="Send a password reset link?"

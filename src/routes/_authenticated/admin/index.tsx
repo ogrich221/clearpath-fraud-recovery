@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { FileText, FolderClock, MessageSquare, TriangleAlert, UserMinus, Users, type LucideIcon } from "lucide-react";
+import { FileText, FolderClock, MessageSquare, TriangleAlert, UserCheck, UserMinus, Users, type LucideIcon } from "lucide-react";
 
 import { AdminTitle, Card, DataState, Empty } from "@/components/admin/ui";
 import { useAdminQuery } from "@/hooks/use-admin";
@@ -23,8 +23,9 @@ function Overview() {
       <AdminTitle title="Overview" intro="What needs your attention today." />
       <DataState query={query}>
         {(data) => {
-          const stats: { label: string; value: number; icon: LucideIcon; to: "/admin/users" | "/admin/cases" | "/admin/messages" | "/admin/complaints" }[] = [
+          const stats: { label: string; value: number; icon: LucideIcon; to: "/admin/users" | "/admin/cases" | "/admin/messages" | "/admin/complaints"; search?: { status: string } }[] = [
             { label: "Total users", value: data.total_users, icon: Users, to: "/admin/users" },
+            { label: "Pending approvals", value: data.pending_approvals, icon: UserCheck, to: "/admin/users", search: { status: "pending_approval" } },
             { label: "Open cases", value: data.open_cases, icon: FileText, to: "/admin/cases" },
             { label: "Cases awaiting action", value: data.awaiting_action, icon: FolderClock, to: "/admin/cases" },
             { label: "Unanswered messages", value: data.unanswered_messages, icon: MessageSquare, to: "/admin/messages" },
@@ -33,11 +34,28 @@ function Overview() {
           ];
           return (
             <div className="space-y-6">
+              {data.pending_approvals > 0 ? (
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-notice-border bg-notice p-4 text-notice-foreground sm:flex-row sm:items-center">
+                  <p className="font-medium">
+                    {data.pending_approvals === 1
+                      ? "1 new user is waiting for approval before accessing their profile."
+                      : `${data.pending_approvals} new users are waiting for approval before accessing their profiles.`}
+                  </p>
+                  <Link
+                    to="/admin/users"
+                    search={{ status: "pending_approval" }}
+                    className="shrink-0 font-semibold underline underline-offset-4"
+                  >
+                    Review pending approvals
+                  </Link>
+                </div>
+              ) : null}
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {stats.map((stat) => (
                   <li key={stat.label}>
                     <Link
                       to={stat.to}
+                      {...(stat.search ? { search: stat.search } : {})}
                       className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-5 shadow-soft transition-colors duration-200 hover:border-teal-deep"
                     >
                       <span>

@@ -1,9 +1,10 @@
 /** Shapes the admin dashboard reads. Shared by the server functions and the sample data. */
 
-export type UserStatus = "active" | "suspended" | "invited" | "unconfirmed" | "deletion_requested";
+export type UserStatus = "active" | "pending_approval" | "suspended" | "invited" | "unconfirmed" | "deletion_requested";
 
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   active: "Active",
+  pending_approval: "Pending approval",
   suspended: "Suspended",
   invited: "Invited",
   unconfirmed: "Email not confirmed",
@@ -21,6 +22,7 @@ export interface AuditRow {
 
 export interface Overview {
   total_users: number;
+  pending_approvals: number;
   open_cases: number;
   awaiting_action: number;
   unanswered_messages: number;
@@ -148,6 +150,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   admin_signed_in: "Administrator signed in",
   user_edited: "Client details edited",
   user_invited: "Client invited",
+  user_approved: "Client account approved",
   user_suspended: "Client suspended",
   user_reactivated: "Client reactivated",
   password_reset_sent: "Password reset link sent",

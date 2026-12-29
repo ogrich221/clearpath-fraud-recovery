@@ -143,7 +143,9 @@ export const adminGetUser = createServerFn({ method: "GET" })
           ? "invited"
           : !user.email_confirmed_at
             ? "unconfirmed"
-            : "active";
+            : !profile.data.approved_at
+              ? "pending_approval"
+              : "active";
     const name = profile.data.full_name || "Name not given";
     return {
       id: profile.data.id,
@@ -186,7 +188,7 @@ export const adminInviteUser = createServerFn({ method: "POST" })
     const origin = requestOrigin();
     return logged(context.userId, { action: "user_invited", targetType: "user", detail: { name: data.fullName } }, async () => {
       const { error } = await db.auth.admin.inviteUserByEmail(data.email, {
-        data: { full_name: data.fullName },
+        data: { full_name: data.fullName, invited_by_admin: true },
         redirectTo: `${origin}/reset-password`,
       });
       if (error) {
@@ -203,7 +205,7 @@ export const adminUserAction = createServerFn({ method: "POST" })
     z
       .object({
         userId: id,
-        action: z.enum(["suspend", "reactivate", "reset_link", "approve_deletion", "decline_deletion"]),
+        action: z.enum(["approve", "suspend", "reactivate", "reset_link", "approve_deletion", "decline_deletion"]),
         reason,
       })
       .parse(input),
@@ -214,6 +216,7 @@ export const adminUserAction = createServerFn({ method: "POST" })
     }
     const origin = requestOrigin();
     const names = {
+      approve: "user_approved",
       suspend: "user_suspended",
       reactivate: "user_reactivated",
       reset_link: "password_reset_sent",
@@ -223,7 +226,13 @@ export const adminUserAction = createServerFn({ method: "POST" })
     const entry = { action: names[data.action], targetType: "user", targetId: data.userId, reason: data.reason };
 
     return logged(context.userId, entry, async () => {
-      if (data.action === "suspend" || data.action === "reactivate") {
+      if (data.action === "approve") {
+        const { error } = await db
+          .from("profiles")
+          .update({ approved_at: new Date().toISOString(), approved_by: context.userId })
+          .eq("id", data.userId);
+        if (error) fail("The account could not be approved.", error.message);
+      } else if (data.action === "suspend" || data.action === "reactivate") {
         const suspend = data.action === "suspend";
         const ban = await db.auth.admin.updateUserById(data.userId, { ban_duration: suspend ? "876000h" : "none" });
         if (ban.error) fail("The account could not be updated.", ban.error.message);

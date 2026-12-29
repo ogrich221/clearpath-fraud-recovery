@@ -150,9 +150,9 @@ function StartClaim() {
               <h2 className="mt-4 text-2xl font-semibold">Check your email to confirm</h2>
               <p className="mt-3 text-muted-foreground">
                 We have sent a confirmation link to{" "}
-                <strong className="text-foreground">{sentTo}</strong>. Open it to activate your
-                account, then sign in to submit your claim. If you already have an account with this
-                address, sign in instead.
+                <strong className="text-foreground">{sentTo}</strong>. Open it to confirm your
+                email address. Once an administrator approves your registration, you can sign in to
+                access your client profile and submit your claim.
               </p>
               <p className="mt-3 font-medium">
                 We will never ask for passwords, PINs, one-time codes, card numbers, seed phrases or
