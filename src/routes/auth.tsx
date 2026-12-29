@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { LockKeyhole } from "lucide-react";
+import { Clock, LockKeyhole } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { GoogleButton } from "@/components/portal/GoogleButton";
@@ -31,26 +31,24 @@ export const Route = createFileRoute("/auth")({
 const SUSPENDED_MESSAGE =
   "This account has been suspended, so the client area is not available. Please contact our team if you think this is a mistake.";
 const PENDING_APPROVAL_MESSAGE =
-  "Your account is awaiting administrator approval. You will be able to access your client profile once an administrator approves your registration.";
+  "Your account is waiting for authorization from an administrator. Once approved, you can sign in and enter your 6-digit PIN to access your client profile.";
 
-type Step = "checking" | "sign-in" | "forgot" | "forgot-sent";
+type Step = "checking" | "sign-in" | "forgot" | "forgot-sent" | "pending-approval";
 
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const recordLogin = useServerFn(recordAdminLogin);
-  const [step, setStep] = useState<Step>("checking");
+  const [step, setStep] = useState<Step>(() => (search.pending ? "pending-approval" : "checking"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const confirmationNotice = search.suspended
     ? SUSPENDED_MESSAGE
-    : search.pending
-      ? PENDING_APPROVAL_MESSAGE
-      : search.confirm
-        ? "Please confirm your email address before opening your client area. Check your inbox for the confirmation link."
-        : null;
+    : search.confirm
+      ? "Please confirm your email address before opening your client area. Check your inbox for the confirmation link."
+      : null;
 
   /** Administrators are routed by role; everyone needs a confirmed email address. */
   async function proceed(record: boolean) {
@@ -102,8 +100,8 @@ function AuthPage() {
     }
     if (!access?.approved) {
       await supabase.auth.signOut();
-      setFailure(PENDING_APPROVAL_MESSAGE);
-      setStep("sign-in");
+      setFailure(null);
+      setStep("pending-approval");
       return;
     }
     if (record) await recordActivity("signed_in");
@@ -115,7 +113,7 @@ function AuthPage() {
     void supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return;
       if (data.session) void proceed(false);
-      else setStep("sign-in");
+      else setStep(search.pending ? "pending-approval" : "sign-in");
     });
     return () => {
       cancelled = true;
@@ -169,6 +167,33 @@ function AuthPage() {
 
           {step === "checking" ? (
             <LogoLoader label="Checking whether you are signed in…" />
+          ) : null}
+
+          {step === "pending-approval" ? (
+            <div role="status" className="mt-5">
+              <div className="inline-flex items-center gap-2 rounded-full bg-notice px-3 py-1 text-xs font-semibold uppercase tracking-wider text-notice-foreground">
+                <Clock aria-hidden="true" className="size-3.5" />
+                Pending review
+              </div>
+              <h1 className="mt-4 text-3xl font-semibold">Waiting for authorization</h1>
+              <p className="mt-3 text-muted-foreground">{PENDING_APPROVAL_MESSAGE}</p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button
+                  type="button"
+                  variant="cta"
+                  size="xl"
+                  onClick={() => {
+                    setFailure(null);
+                    setStep("sign-in");
+                  }}
+                >
+                  Back to sign in
+                </Button>
+                <Button asChild variant="outline" size="xl">
+                  <Link to="/">Return to homepage</Link>
+                </Button>
+              </div>
+            </div>
           ) : null}
 
           {step === "sign-in" ? (
