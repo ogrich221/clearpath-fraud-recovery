@@ -1,26 +1,77 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, FilePlus2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, FilePlus2, FileText, FolderOpen, MessageSquare, type LucideIcon } from "lucide-react";
 
 import { CaseSummary, NextSteps, ProgressTracker } from "@/components/portal/CaseParts";
 import { ProfileHeader } from "@/components/portal/ProfileHeader";
 import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { usePortal } from "@/hooks/use-portal";
+import { statusLabel } from "@/lib/claim-schema";
 
 export const Route = createFileRoute("/_authenticated/portal/")({
   head: () => ({ meta: [{ title: "Overview | Fundora Recovery client area" }] }),
   component: Overview,
 });
 
+type QuickLinkProps = {
+  to: "/portal/case" | "/portal/documents" | "/portal/messages";
+  icon: LucideIcon;
+  label: string;
+  detail: string;
+};
+
+function QuickLink({ to, icon: Icon, label, detail }: QuickLinkProps) {
+  return (
+    <Link
+      to={to}
+      className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft transition-colors duration-200 hover:border-teal-deep"
+    >
+      <span className="grid size-11 shrink-0 place-content-center rounded-xl bg-teal-wash text-teal-deep">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">{label}</span>
+        <span className="block truncate text-sm text-muted-foreground">{detail}</span>
+      </span>
+      <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-teal-deep transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
 function Overview() {
   const { data } = usePortal();
   const record = data.caseRecord;
+  const firstName = data.profile?.full_name.trim().split(/\s+/)[0];
 
   return (
     <>
-      <PageTitle title="Overview" intro="Where your case stands, and what is needed from you next." />
+      <PageTitle
+        title={firstName ? `Welcome, ${firstName}` : "Overview"}
+        intro="Your case, next steps and latest records in one place."
+      />
       <div className="space-y-6">
         <ProfileHeader />
+
+        <nav aria-label="Quick links" className="grid gap-4 sm:grid-cols-3">
+          <QuickLink
+            to="/portal/case"
+            icon={FileText}
+            label="My case"
+            detail={record ? statusLabel(record.status) : "Submit your claim"}
+          />
+          <QuickLink
+            to="/portal/documents"
+            icon={FolderOpen}
+            label="Documents"
+            detail={`${data.documents.length} ${data.documents.length === 1 ? "file" : "files"}`}
+          />
+          <QuickLink
+            to="/portal/messages"
+            icon={MessageSquare}
+            label="Messages"
+            detail={`${data.messages.length} ${data.messages.length === 1 ? "message" : "messages"}`}
+          />
+        </nav>
 
         {record ? (
           <>

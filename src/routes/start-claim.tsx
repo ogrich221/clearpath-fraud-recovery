@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NEVER_ASK, RECOVERY_DISCLAIMER } from "@/content/site";
 import { supabase } from "@/integrations/supabase/client";
 import { startClaimSchema } from "@/lib/claim-schema";
+import { hasConfirmedEmail } from "@/lib/client-access";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/start-claim")({
@@ -68,10 +69,11 @@ function StartClaim() {
       );
       return;
     }
-    if (data.session) {
+    if (data.session && hasConfirmedEmail(data.user)) {
       await navigate({ to: "/portal", replace: true });
       return;
     }
+    if (data.session) await supabase.auth.signOut();
     setSentTo(parsed.data.email);
   }
 

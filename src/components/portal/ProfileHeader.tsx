@@ -1,4 +1,4 @@
-import { Globe, Mail, Pencil, Phone } from "lucide-react";
+import { Globe, Mail, MailCheck, Pencil, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -42,12 +42,18 @@ export function ProfileHeader() {
           {initials(data.profile?.full_name ?? "", data.email)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-teal">Client</p>
-          <h2 className="mt-1 truncate text-2xl font-semibold">{name}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-teal">Your profile</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-on-navy/10 px-2.5 py-1 text-xs font-semibold text-on-navy">
+              <MailCheck aria-hidden="true" className="size-3.5" />
+              {isSample ? "Sample profile" : "Email confirmed"}
+            </span>
+          </div>
+          <h2 className="mt-1 break-words text-2xl font-semibold">{name}</h2>
         </div>
         {isSample ? (
           <Button type="button" variant="outline-on-navy" className="h-11 self-start sm:self-center" disabled>
-            <Pencil aria-hidden="true" /> Edit Profile
+            <Pencil aria-hidden="true" /> Edit profile
           </Button>
         ) : (
           <EditProfile />
@@ -55,7 +61,7 @@ export function ProfileHeader() {
       </div>
       <dl className="mt-6 grid gap-4 border-t border-navy-line pt-5 sm:grid-cols-3">
         {details.map((item) => (
-          <div key={item.label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2.5">
+          <div key={item.label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2.5 rounded-xl bg-on-navy/5 p-3.5">
             <item.icon aria-hidden="true" className="mt-1 size-4 text-teal" />
             <div className="min-w-0">
               <dt className="text-sm text-on-navy-muted">{item.label}</dt>
@@ -106,7 +112,7 @@ function EditProfile() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline-on-navy" className="h-11 self-start sm:self-center">
-          <Pencil aria-hidden="true" /> Edit Profile
+          <Pencil aria-hidden="true" /> Edit profile
         </Button>
       </DialogTrigger>
       <DialogContent>

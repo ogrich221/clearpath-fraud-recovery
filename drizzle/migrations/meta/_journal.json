@@ -36,6 +36,13 @@
       "when": 1798547355552,
       "tag": "0004_admin_gate_confirmed_email_compatibility",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798547627924,
+      "tag": "0005_replace_client_two_factor_with_confirmed_email",
+      "breakpoints": true
     }
   ]
 }

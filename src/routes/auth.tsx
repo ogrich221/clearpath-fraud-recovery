@@ -10,28 +10,36 @@ import { Button } from "@/components/ui/button";
 import { LogoLoader } from "@/components/site/LogoLoader";
 import { supabase } from "@/integrations/supabase/client";
 import { canAccessAdmin, type AdminGate } from "@/lib/admin-access";
+import { hasConfirmedEmail } from "@/lib/client-access";
 import { recordAdminLogin } from "@/lib/admin.functions";
 import { pageHead } from "@/lib/seo";
-import { needsSecondFactor, recordActivity } from "@/lib/session";
+import { recordActivity } from "@/lib/session";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { confirm?: boolean } =>
+    search["confirm"] === true || search["confirm"] === "true" || search["confirm"] === "1"
+      ? { confirm: true }
+      : {},
   head: () => pageHead("Client sign in", "Sign in to your secure Fundora Recovery client area."),
   component: AuthPage,
 });
 
-type Step = "checking" | "sign-in" | "code" | "forgot" | "forgot-sent";
+type Step = "checking" | "sign-in" | "forgot" | "forgot-sent";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const recordLogin = useServerFn(recordAdminLogin);
   const [step, setStep] = useState<Step>("checking");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const confirmationNotice = search.confirm
+    ? "Please confirm your email address before opening your client area. Check your inbox for the confirmation link."
+    : null;
 
-  /** Routes the administrator by role and confirmed email; clients keep optional two-factor. */
+  /** Administrators are routed by role; everyone needs a confirmed email address. */
   async function proceed(record: boolean) {
     const { data: gateData } = await supabase.rpc("admin_gate");
     const gate = gateData as unknown as AdminGate | null;
@@ -52,8 +60,12 @@ function AuthPage() {
       await navigate({ to: "/admin", replace: true });
       return;
     }
-    if (await needsSecondFactor()) {
-      setStep("code");
+
+    const { data: userData } = await supabase.auth.getUser();
+    if (!hasConfirmedEmail(userData.user)) {
+      await supabase.auth.signOut();
+      setFailure("Please confirm your email address before opening your client area. Check your inbox for the confirmation link.");
+      setStep("sign-in");
       return;
     }
     if (record) await recordActivity("signed_in");
@@ -91,24 +103,6 @@ function AuthPage() {
     await proceed(true);
   }
 
-  async function handleCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFailure(null);
-    if (!/^\d{6}$/.test(code)) return setFailure("Enter the 6-digit code from your authenticator app.");
-    setBusy(true);
-    const { data } = await supabase.auth.mfa.listFactors();
-    const factor = data?.totp.find((item) => item.status === "verified");
-    if (!factor) {
-      setBusy(false);
-      return setFailure("We could not find your authenticator. Please sign in again.");
-    }
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-    setBusy(false);
-    if (error) return setFailure("That code was not accepted. Check the app and try the newest code.");
-    setCode("");
-    await proceed(true);
-  }
-
   async function handleForgot(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFailure(null);
@@ -122,12 +116,6 @@ function AuthPage() {
     setStep("forgot-sent");
   }
 
-  async function cancelCode() {
-    await supabase.auth.signOut();
-    setCode("");
-    setFailure(null);
-    setStep("sign-in");
-  }
 
   return (
     <div className="page-enter bg-mist">
@@ -163,7 +151,7 @@ function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <InlineError message={failure} />
+                <InlineError message={failure ?? confirmationNotice} />
                 <Button type="submit" variant="cta" size="xl" disabled={busy} className="w-full">
                   {busy ? "Signing in…" : "Sign in"}
                 </Button>
@@ -192,37 +180,6 @@ function AuthPage() {
                   Start your claim
                 </Link>
               </p>
-            </>
-          ) : null}
-
-          {step === "code" ? (
-            <>
-              <h1 className="mt-5 text-3xl font-semibold">Enter your code</h1>
-              <p className="mt-2 text-muted-foreground">
-                Open your authenticator app and enter the 6-digit code for Fundora Recovery.
-              </p>
-              <form onSubmit={handleCode} noValidate className="mt-7 space-y-5">
-                <TextField
-                  id="auth-code"
-                  label="6-digit code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                />
-                <InlineError message={failure} />
-                <Button type="submit" variant="cta" size="xl" disabled={busy} className="w-full">
-                  {busy ? "Checking…" : "Continue"}
-                </Button>
-              </form>
-              <button
-                type="button"
-                onClick={() => void cancelCode()}
-                className="mt-4 cursor-pointer font-semibold text-teal-deep underline underline-offset-4"
-              >
-                Sign in as someone else
-              </button>
             </>
           ) : null}
 

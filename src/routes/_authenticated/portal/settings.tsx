@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, History, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, History, KeyRound, MailCheck, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { usePortal } from "@/hooks/use-portal";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,10 +35,10 @@ export const Route = createFileRoute("/_authenticated/portal/settings")({
 function SettingsPage() {
   return (
     <>
-      <PageTitle title="Settings" intro="Keep your account secure and choose how we contact you." />
+      <PageTitle title="Settings" intro="Manage your password, contact preferences and personal data." />
       <div className="space-y-6">
         <PasswordPanel />
-        <TwoFactorPanel />
+        <EmailAccessPanel />
         <NotificationsPanel />
         <DataPanel />
         <ActivityPanel />
@@ -108,173 +107,24 @@ function PasswordPanel() {
   );
 }
 
-interface Enrolment {
-  factorId: string;
-  qr: string;
-  secret: string;
-}
-
-function TwoFactorPanel() {
-  const { userId, refresh } = usePortal();
-  const queryClient = useQueryClient();
-  const factorsKey = ["two-factor", userId];
-  const factors = useQuery({
-    queryKey: factorsKey,
-    queryFn: async () => {
-      const { data, error } = await supabase.auth.mfa.listFactors();
-      if (error) throw error;
-      return data.totp.filter((factor) => factor.status === "verified");
-    },
-  });
-  const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
-  const [code, setCode] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function start() {
-    setFailure(null);
-    setBusy(true);
-    // Clear any setup that was started but never finished.
-    const { data: existing } = await supabase.auth.mfa.listFactors();
-    for (const factor of existing?.all ?? []) {
-      if (factor.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
-    }
-    const { data, error } = await supabase.auth.mfa.enroll({
-      factorType: "totp",
-      friendlyName: `Authenticator app ${Date.now()}`,
-    });
-    setBusy(false);
-    if (error || !data) {
-      setFailure("Two-factor setup could not be started. Please try again.");
-      return;
-    }
-    setEnrolment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
-  }
-
-  async function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!enrolment) return;
-    setFailure(null);
-    if (!/^\d{6}$/.test(code)) return setFailure("Enter the 6-digit code from your authenticator app.");
-    setBusy(true);
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: enrolment.factorId, code });
-    setBusy(false);
-    if (error) {
-      setFailure("That code was not accepted. Check the app and try the newest code.");
-      return;
-    }
-    setEnrolment(null);
-    setCode("");
-    await recordActivity("two_factor_enabled");
-    await queryClient.invalidateQueries({ queryKey: factorsKey });
-    await refresh();
-    toast.success("Two-factor authentication is on.");
-  }
-
-  async function turnOff(factorId: string) {
-    setFailure(null);
-    setBusy(true);
-    const { error } = await supabase.auth.mfa.unenroll({ factorId });
-    setBusy(false);
-    if (error) {
-      setFailure("Two-factor authentication could not be turned off. Please sign out, sign in again and retry.");
-      return;
-    }
-    await supabase.auth.refreshSession();
-    await recordActivity("two_factor_disabled");
-    await queryClient.invalidateQueries({ queryKey: factorsKey });
-    await refresh();
-    toast.success("Two-factor authentication is off.");
-  }
-
-  const active = factors.data?.[0];
+function EmailAccessPanel() {
+  const { data, isSample } = usePortal();
 
   return (
     <Panel
-      title="Two-factor authentication"
-      description="Adds a 6-digit code from an authenticator app each time you sign in. The code is only ever typed on this site’s sign-in page — we will never ask for it by phone, email or message."
+      title="Email confirmation"
+      description="Your confirmed email address is your account identity. No authenticator app or security code is required."
     >
-      {factors.isPending ? (
-        <Skeleton className="h-12 w-64" />
-      ) : factors.isError ? (
-        <div>
-          <InlineError message="We could not check your two-factor status." />
-          <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => void factors.refetch()}>
-            Try again
-          </Button>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-teal-wash p-4">
+        <MailCheck aria-hidden="true" className="size-6 text-teal-deep" />
+        <div className="min-w-0">
+          <p className="break-words font-semibold">{data.email}</p>
+          <p className="text-sm text-muted-foreground">{isSample ? "Sample email address" : "Email confirmed"}</p>
         </div>
-      ) : active ? (
-        <div>
-          <p className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 font-semibold">
-            <ShieldCheck aria-hidden="true" className="size-5 text-teal-deep" />
-            Two-factor authentication is on.
-          </p>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button type="button" variant="outline" className="mt-4 h-11" disabled={busy}>
-                Turn off two-factor authentication
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Turn off two-factor authentication?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Your account will be protected by your password only.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep it on</AlertDialogCancel>
-                <AlertDialogAction onClick={() => void turnOff(active.id)}>Turn off</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      ) : enrolment ? (
-        <form onSubmit={confirm} noValidate className="max-w-md space-y-5">
-          <ol className="list-decimal space-y-2 pl-5 text-[0.95rem]">
-            <li>Open an authenticator app on your phone.</li>
-            <li>Scan this code, or type the setup key into the app.</li>
-            <li>Enter the 6-digit code the app shows.</li>
-          </ol>
-          <img
-            src={enrolment.qr}
-            alt="QR code to scan with your authenticator app"
-            width={176}
-            height={176}
-            className="rounded-lg border bg-white p-2"
-          />
-          <p className="text-sm text-muted-foreground">
-            Setup key: <span className="break-all font-mono font-semibold text-foreground">{enrolment.secret}</span>
-          </p>
-          <TextField
-            id="settings-two-factor-code"
-            label="6-digit code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          />
-          <InlineError message={failure} />
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" variant="cta" size="xl" disabled={busy}>
-              {busy ? "Checking…" : "Turn on"}
-            </Button>
-            <Button type="button" variant="outline" size="xl" onClick={() => setEnrolment(null)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div>
-          <p className="font-semibold">Two-factor authentication is off.</p>
-          <Button type="button" variant="cta" size="xl" className="mt-4" disabled={busy} onClick={() => void start()}>
-            <ShieldCheck aria-hidden="true" /> {busy ? "Starting…" : "Set up two-factor authentication"}
-          </Button>
-          <InlineError message={failure} />
-        </div>
-      )}
-      {active ? <InlineError message={failure} /> : null}
+      </div>
+      <p className="mt-4 text-[0.95rem] text-muted-foreground">
+        To change your email address, message your case officer so we can verify the request.
+      </p>
     </Panel>
   );
 }
