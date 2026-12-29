@@ -4,15 +4,16 @@ import { ShieldAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AdminTitle, Badge, Card, DataState, Empty, ExportButton, Pager, ReasonDialog, inputClass, tableWrap } from "@/components/admin/ui";
+import { ServiceFeeCard } from "@/components/admin/ServiceFeeCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadCsv, useAdmin, useAdminAction, useAdminQuery } from "@/hooks/use-admin";
-import { SAMPLE_CASES, SAMPLE_INVOICES } from "@/lib/admin-sample";
+import { SAMPLE_CASES, SAMPLE_INVOICES, SAMPLE_USERS } from "@/lib/admin-sample";
 import type { InvoiceRow } from "@/lib/admin-types";
-import { adminCreateInvoice, adminExport, adminInvoiceAction, adminListCases, adminListInvoices } from "@/lib/admin.functions";
+import { adminCreateInvoice, adminExport, adminInvoiceAction, adminListCases, adminListInvoices, adminListUsers } from "@/lib/admin.functions";
 import { CURRENCIES } from "@/lib/claim-schema";
 import { formatDate, formatMoney } from "@/lib/portal-data";
 
@@ -31,10 +32,16 @@ const STATUS: Record<string, { label: string; tone: "good" | "warn" | "bad" | "p
 function PaymentsPage() {
   const [page, setPage] = useState(0);
   const load = useServerFn(adminListInvoices);
+  const loadUsers = useServerFn(adminListUsers);
   const exportRows = useServerFn(adminExport);
   const act = useServerFn(adminInvoiceAction);
   const { run, busy } = useAdminAction();
   const query = useAdminQuery(["invoices", page], () => load({ data: { page } }), () => ({ rows: SAMPLE_INVOICES, total: SAMPLE_INVOICES.length }));
+  const usersQuery = useAdminQuery(
+    ["users", "", "", 0],
+    () => loadUsers({ data: { search: "", status: "", page: 0 } }),
+    () => ({ rows: SAMPLE_USERS, total: SAMPLE_USERS.length }),
+  );
 
   const action = (invoice: InvoiceRow, name: "mark_paid" | "refund" | "cancel", done: string) => (reason: string) =>
     run(() => act({ data: { invoiceId: invoice.id, action: name, reason } }), done);
@@ -68,6 +75,7 @@ function PaymentsPage() {
       </div>
 
       <div className="space-y-6">
+        <ServiceFeeCard users={usersQuery.data?.rows ?? []} />
         <NewInvoice />
         <DataState query={query}>
           {(data) =>

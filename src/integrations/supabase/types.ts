@@ -682,6 +682,8 @@ export type Database = {
         Returns: string
       }
       admin_audit_verify: { Args: Record<PropertyKey, never>; Returns: Json }
+      client_access_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      verify_profile_pin: { Args: { _pin: string }; Returns: boolean }
       admin_conversations: {
         Args: Record<PropertyKey, never>
         Returns: {

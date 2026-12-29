@@ -1,3 +1,5 @@
+import type { ServiceFeeState } from "./service-fee";
+
 /** Shapes the admin dashboard reads. Shared by the server functions and the sample data. */
 
 export type UserStatus = "active" | "pending_approval" | "suspended" | "invited" | "unconfirmed" | "deletion_requested";
@@ -40,6 +42,7 @@ export interface UserRow {
   phone: string;
   status: UserStatus;
   created_at: string;
+  service_fee?: ServiceFeeState;
 }
 
 export interface CaseRow {
@@ -169,6 +172,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   invoice_paid: "Invoice marked paid, receipt issued",
   invoice_refunded: "Refund recorded",
   invoice_cancelled: "Invoice cancelled",
+  service_fee_added: "Service fee added",
+  service_fee_deducted: "Service fee deducted",
   complaint_logged: "Complaint logged",
   complaint_updated: "Complaint updated",
   data_exported: "Data exported",

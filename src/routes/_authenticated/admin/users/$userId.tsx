@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { AdminTitle, BackLink, Badge, Card, DataState, Empty, ReasonDialog, inputClass } from "@/components/admin/ui";
+import { ServiceFeeCard } from "@/components/admin/ServiceFeeCard";
 import { Button } from "@/components/ui/button";
 import { CountryField } from "@/components/portal/CountryField";
 import { Input } from "@/components/ui/input";
@@ -145,6 +146,8 @@ function UserView({ user }: { user: UserDetail }) {
               </ul>
             )}
           </Card>
+
+          <ServiceFeeCard fixedUserId={user.id} initialFee={user.service_fee} />
         </div>
 
         <div className="space-y-6">

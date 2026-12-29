@@ -22,6 +22,7 @@ import {
 import { CASE_STATUSES, CURRENCIES } from "./claim-schema";
 import { CARD_NUMBER_PATTERN, SENSITIVE_DETAILS_MESSAGE } from "./contact-schema";
 import { tellOwner } from "./owner-notify.server";
+import { applyServiceFeeAdjustment, parseServiceFee } from "./service-fee";
 
 /**
  * Every function here is administrator-only (requireAdmin) and writes to the audit log
@@ -130,6 +131,7 @@ async function loadAllClientUsers(): Promise<UserRow[]> {
       phone,
       status,
       created_at: profile?.created_at ?? authUser.created_at,
+      service_fee: parseServiceFee(appMeta["service_fee"]),
     });
   }
   rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
@@ -229,6 +231,7 @@ export const adminGetUser = createServerFn({ method: "GET" })
       last_sign_in_at: user.last_sign_in_at ?? null,
       suspended_reason: profile.data.suspended_reason,
       deletion_request_id: requestId,
+      service_fee: parseServiceFee((user.app_metadata ?? {})["service_fee"]),
       cases: (cases.data ?? []).map((row) => ({ ...row, client_name: name })),
     };
   });
@@ -654,6 +657,76 @@ export const adminListInvoices = createServerFn({ method: "GET" })
 
 const serial = (prefix: string) =>
   `${prefix}-${today().replace(/-/g, "")}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+
+export const adminAdjustServiceFee = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        userId: id,
+        operation: z.enum(["add", "minus"]),
+        amount: z.number().positive({ message: "Enter an amount above zero." }).max(999_999_999),
+        currency: z.enum(CURRENCIES),
+        description: text(200).default("Fee for services"),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    if (await isAdminAccount(data.userId)) {
+      throw new Error("This action is not available for the administrator account.");
+    }
+    const existing = await db.auth.admin.getUserById(data.userId);
+    if (existing.error || !existing.data.user) {
+      fail("The client account could not be loaded.", existing.error?.message);
+    }
+    const prevMeta = (existing.data.user.app_metadata ?? {}) as Record<string, unknown>;
+    const currentFee = parseServiceFee(prevMeta["service_fee"]);
+    const nextFee = applyServiceFeeAdjustment(currentFee, {
+      operation: data.operation,
+      amount: data.amount,
+      currency: data.currency,
+      description: data.description || "Fee for services",
+    });
+
+    const actionName = data.operation === "add" ? "service_fee_added" : "service_fee_deducted";
+    const entry = {
+      action: actionName,
+      targetType: "user",
+      targetId: data.userId,
+      reason: data.description || "Fee for services",
+      detail: {
+        operation: data.operation,
+        amount: data.amount,
+        currency: data.currency,
+        balance_after: nextFee.balance,
+      },
+    };
+
+    return logged(context.userId, entry, async () => {
+      const authUpdate = await db.auth.admin.updateUserById(data.userId, {
+        app_metadata: {
+          ...prevMeta,
+          service_fee: nextFee,
+        },
+      });
+      if (authUpdate.error) fail("The service fee could not be updated.", authUpdate.error.message);
+
+      // Keep the client's most recent case agreed_fee in sync if they have a case.
+      const { data: latestCase } = await db
+        .from("cases")
+        .select("id")
+        .eq("user_id", data.userId)
+        .order("date_reported", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestCase) {
+        const formatted = `${nextFee.currency} ${nextFee.balance.toFixed(2)} — Fee for services`;
+        await db.from("cases").update({ agreed_fee: formatted }).eq("id", latestCase.id);
+      }
+
+      return { ok: true as const, service_fee: nextFee };
+    });
+  });
 
 export const adminCreateInvoice = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
