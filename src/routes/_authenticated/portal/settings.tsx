@@ -256,6 +256,18 @@ function DataPanel() {
             We will confirm by email before anything is removed. Some records may have to be kept where the law
             requires it; we will tell you which.
           </p>
+          {!data.deletionRequested && data.deletionDeclined ? (
+            <div role="status" className="mt-3 rounded-lg border border-notice-border bg-notice p-3 text-[0.95rem] text-notice-foreground">
+              <p className="font-semibold">
+                Your earlier deletion request was declined
+                {data.deletionDeclined.resolvedAt ? ` on ${formatDateTime(data.deletionDeclined.resolvedAt)}` : ""}.
+              </p>
+              {data.deletionDeclined.note ? (
+                <p className="mt-1 break-words">Reason given by our team: {data.deletionDeclined.note}</p>
+              ) : null}
+              <p className="mt-1">You can message your case officer about it, or send a new request below.</p>
+            </div>
+          ) : null}
           {data.deletionRequested ? (
             <p role="status" className="mt-3 rounded-lg bg-mist p-3 font-medium">
               Your deletion request has been received and is waiting for our team.

@@ -29,7 +29,7 @@ export const submitClaim = createServerFn({ method: "POST" })
     }
     await tellOwner(
       `New claim submitted: ${row.reference}`,
-      `Reference: ${row.reference}\nType: ${data.scamType}\nIncident date: ${data.incidentDate}\nApproximate amount: ${data.amountLost} ${data.currency}\n\n${data.summary}\n\nAssign a case officer and review the claim in the backend.`,
+      `Reference: ${row.reference}\nType: ${data.scamType}\nIncident date: ${data.incidentDate}\nApproximate amount: ${data.amountLost} ${data.currency}\n\n${data.summary}\n\nAssign a case officer and review the claim in the admin dashboard, under Cases.`,
       `claim-${row.id}`,
     );
     return { ok: true as const, reference: row.reference };
@@ -55,7 +55,7 @@ export const sendClientMessage = createServerFn({ method: "POST" })
       .maybeSingle();
     await tellOwner(
       `New client message on ${caseRow?.reference ?? "a case"}`,
-      `${data.body}\n\nReply through the case record in the backend.`,
+      `${data.body}\n\nReply from the admin dashboard, under Messages.`,
       `message-${row.id}`,
     );
     return { ok: true as const };
@@ -82,7 +82,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "unknown email";
     await tellOwner(
       "Account deletion request",
-      `A client (${email}) has asked for their account and records to be deleted.\nAccount ID: ${context.userId}`,
+      `A client (${email}) has asked for their account and records to be deleted.\nApprove or decline the request from the admin dashboard, under Users.`,
       `deletion-${row.id}`,
     );
     return { ok: true as const };

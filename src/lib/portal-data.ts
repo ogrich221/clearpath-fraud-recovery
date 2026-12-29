@@ -21,6 +21,8 @@ export interface PortalData {
   invoices: CaseInvoice[];
   activity: ActivityEntry[];
   deletionRequested: boolean;
+  /** Set when the client's most recent deletion request was declined by the team. */
+  deletionDeclined: { note: string | null; resolvedAt: string | null } | null;
 }
 
 function fail(what: string, message: string): never {
@@ -54,7 +56,13 @@ async function loadPortal(userId: string, email: string): Promise<PortalData> {
       .order("created_at", { ascending: false })
       .order("id")
       .limit(25),
-    supabase.from("account_requests").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
+    supabase
+      .from("account_requests")
+      .select("id, status, resolution_note, resolved_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(5),
   ]);
   if (profile.error) fail("your profile", profile.error.message);
   if (caseResult.error) fail("your case", caseResult.error.message);
@@ -105,7 +113,11 @@ async function loadPortal(userId: string, email: string): Promise<PortalData> {
     messages,
     invoices,
     activity: activity.data,
-    deletionRequested: requests.data.length > 0,
+    deletionRequested: requests.data.some((row) => row.status === "pending"),
+    deletionDeclined:
+      requests.data[0]?.status === "declined"
+        ? { note: requests.data[0].resolution_note, resolvedAt: requests.data[0].resolved_at }
+        : null,
   };
 }
 
@@ -334,4 +346,5 @@ export const SAMPLE_PORTAL_DATA: PortalData = {
     },
   ],
   deletionRequested: false,
+  deletionDeclined: null,
 };

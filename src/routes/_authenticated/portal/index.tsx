@@ -1,5 +1,16 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, FilePlus2, FileText, FolderOpen, MessageSquare, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BellRing,
+  ClipboardList,
+  FilePlus2,
+  FileText,
+  FolderOpen,
+  MessageSquare,
+  ReceiptText,
+  type LucideIcon,
+} from "lucide-react";
 
 import { CaseSummary, NextSteps, ProgressTracker } from "@/components/portal/CaseParts";
 import { ProfileHeader } from "@/components/portal/ProfileHeader";
@@ -7,6 +18,8 @@ import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { usePortal } from "@/hooks/use-portal";
 import { statusLabel } from "@/lib/claim-schema";
+import { formatDateTime } from "@/lib/portal-data";
+import { replyWaiting, teamUpdates, type TeamUpdate } from "@/lib/portal-updates";
 
 export const Route = createFileRoute("/_authenticated/portal/")({
   head: () => ({ meta: [{ title: "Overview | Fundora Recovery client area" }] }),
@@ -35,6 +48,47 @@ function QuickLink({ to, icon: Icon, label, detail }: QuickLinkProps) {
       </span>
       <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-teal-deep transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
     </Link>
+  );
+}
+
+const UPDATE_ICONS: Record<TeamUpdate["kind"], LucideIcon> = {
+  message: MessageSquare,
+  step: ClipboardList,
+  invoice: ReceiptText,
+  receipt: ReceiptText,
+};
+
+function LatestUpdates({ updates }: { updates: TeamUpdate[] }) {
+  if (updates.length === 0) {
+    return (
+      <EmptyState
+        icon={BellRing}
+        title="No updates yet"
+        body="Messages, requests and invoices from our team will be listed here as soon as they are recorded."
+      />
+    );
+  }
+  return (
+    <ul className="divide-y">
+      {updates.map((update) => {
+        const Icon = UPDATE_ICONS[update.kind];
+        return (
+          <li key={update.id} className="py-3.5 first:pt-0 last:pb-0">
+            <Link to={update.to} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+              <span className="grid size-10 shrink-0 place-content-center rounded-full bg-teal-wash text-teal-deep">
+                <Icon aria-hidden="true" className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold underline-offset-4 group-hover:underline">{update.title}</span>
+                <span className="block truncate text-[0.95rem] text-muted-foreground">{update.detail}</span>
+                <span className="block text-sm text-muted-foreground">{formatDateTime(update.at)}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-teal-deep" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -69,7 +123,11 @@ function Overview() {
             to="/portal/messages"
             icon={MessageSquare}
             label="Messages"
-            detail={`${data.messages.length} ${data.messages.length === 1 ? "message" : "messages"}`}
+            detail={
+              replyWaiting(data.messages)
+                ? "New reply from your case officer"
+                : `${data.messages.length} ${data.messages.length === 1 ? "message" : "messages"}`
+            }
           />
         </nav>
 
@@ -87,6 +145,9 @@ function Overview() {
               }
             >
               <CaseSummary record={record} />
+            </Panel>
+            <Panel title="Latest from our team" description="The most recent things our team has recorded on your case.">
+              <LatestUpdates updates={teamUpdates(data)} />
             </Panel>
             <Panel
               title="Progress"

@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { usePortal } from "@/hooks/use-portal";
 import { supabase } from "@/integrations/supabase/client";
 import { initials } from "@/lib/portal-data";
+import { replyWaiting } from "@/lib/portal-updates";
 import { recordActivity } from "@/lib/session";
 
 import { HonestyNote, SampleBanner } from "./ui";
@@ -37,6 +38,12 @@ const itemClass =
   "flex h-12 w-full items-center gap-3 rounded-lg px-3.5 text-[0.98rem] font-medium text-on-navy-muted transition-colors duration-200 hover:bg-on-navy/10 hover:text-on-navy data-[status=active]:bg-teal data-[status=active]:font-semibold data-[status=active]:text-navy";
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const { data } = usePortal();
+  const openSteps = data.steps.filter((step) => step.completed_at === null).length;
+  const badges: Partial<Record<(typeof ITEMS)[number]["to"], string>> = {
+    ...(replyWaiting(data.messages) ? { "/portal/messages": "New reply" } : {}),
+    ...(openSteps > 0 ? { "/portal/case": `${openSteps} to do` } : {}),
+  };
   return (
     <nav aria-label="Client area" className="flex flex-1 flex-col gap-1">
       {ITEMS.map((item) => (
@@ -48,7 +55,12 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           {...(onNavigate ? { onClick: onNavigate } : {})}
         >
           <item.icon aria-hidden="true" className="size-5 shrink-0" />
-          {item.label}
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {badges[item.to] ? (
+            <span className="shrink-0 rounded-full bg-on-navy/15 px-2 py-0.5 text-xs font-semibold text-current">
+              {badges[item.to]}
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>
@@ -191,11 +203,11 @@ export function PortalShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="page-enter mx-auto max-w-6xl px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
+        <div className="page-enter mx-auto max-w-6xl px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
           <SampleBanner />
           {children}
           <HonestyNote />
-        </main>
+        </div>
       </div>
     </div>
   );

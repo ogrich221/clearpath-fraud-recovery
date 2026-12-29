@@ -24,6 +24,9 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const SUSPENDED_MESSAGE =
+  "This account has been suspended, so the client area is not available. Please contact our team if you think this is a mistake.";
+
 type Step = "checking" | "sign-in" | "forgot" | "forgot-sent";
 
 function AuthPage() {
@@ -61,7 +64,18 @@ function AuthPage() {
       return;
     }
 
-    const { data: userData } = await supabase.auth.getUser();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (!userData.user) {
+      // The saved session is no longer accepted, for example after the account was suspended.
+      await supabase.auth.signOut({ scope: "local" });
+      setFailure(
+        userError?.code === "user_banned"
+          ? SUSPENDED_MESSAGE
+          : "Your session has ended. Please sign in again.",
+      );
+      setStep("sign-in");
+      return;
+    }
     if (!hasConfirmedEmail(userData.user)) {
       await supabase.auth.signOut();
       setFailure("Please confirm your email address before opening your client area. Check your inbox for the confirmation link.");
@@ -93,6 +107,10 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
+    if (error?.code === "user_banned") {
+      setFailure(SUSPENDED_MESSAGE);
+      return;
+    }
     if (error) {
       setFailure(
         "We could not sign you in. Check your email and password, and make sure you have confirmed your email address.",

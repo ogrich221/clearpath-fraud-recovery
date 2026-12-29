@@ -65,7 +65,9 @@ export function ProfileHeader() {
             <item.icon aria-hidden="true" className="mt-1 size-4 text-teal" />
             <div className="min-w-0">
               <dt className="text-sm text-on-navy-muted">{item.label}</dt>
-              <dd className="break-words font-medium">{item.value}</dd>
+              <dd className="truncate font-medium" title={item.value}>
+                {item.value}
+              </dd>
             </div>
           </div>
         ))}

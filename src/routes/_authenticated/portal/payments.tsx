@@ -5,6 +5,7 @@ import { EmptyState, PageTitle, Panel } from "@/components/portal/ui";
 import { Missing } from "@/components/site/Missing";
 import { usePortal } from "@/hooks/use-portal";
 import { formatDate, formatMoney, type CaseInvoice } from "@/lib/portal-data";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/portal/payments")({
   head: () => ({ meta: [{ title: "Payments | Fundora Recovery client area" }] }),
@@ -99,11 +100,22 @@ function InvoiceList({
               Issued {formatDate(item.issued_on)}
               {item.kind === "invoice" && item.due_on ? ` · Due ${formatDate(item.due_on)}` : ""}
               {item.paid_on ? ` · Paid ${formatDate(item.paid_on)}` : ""}
+              {item.refunded_on ? ` · Refunded ${formatDate(item.refunded_on)}` : ""}
             </p>
+            {item.status === "refunded" && item.refund_reason ? (
+              <p className="mt-1 break-words text-sm text-muted-foreground">Refund note: {item.refund_reason}</p>
+            ) : null}
           </div>
           <div className="sm:text-right">
             <p className="font-display text-lg font-semibold">{formatMoney(item.amount, item.currency)}</p>
-            <p className="text-sm font-medium text-muted-foreground">{STATUS_LABELS[item.status] ?? item.status}</p>
+            <p
+              className={cn(
+                "mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold",
+                item.status === "due" ? "bg-notice text-notice-foreground" : "bg-mist text-foreground",
+              )}
+            >
+              {STATUS_LABELS[item.status] ?? item.status}
+            </p>
           </div>
         </li>
       ))}

@@ -1,4 +1,5 @@
-import { CalendarClock, Check, CircleCheck, ClipboardList } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, CalendarClock, Check, CircleCheck, ClipboardList, FileUp } from "lucide-react";
 
 import { CASE_STATUSES, statusLabel } from "@/lib/claim-schema";
 import { formatDate, formatMoney, type CaseRecord, type CaseStep } from "@/lib/portal-data";
@@ -92,23 +93,38 @@ export function NextSteps({ steps }: { steps: CaseStep[] }) {
     <ul className="divide-y">
       {steps.map((step) => {
         const done = step.completed_at !== null;
+        const wantsDocuments = step.kind === "document_request";
+        const overdue = !done && step.due_date !== null && step.due_date < new Date().toISOString().slice(0, 10);
         return (
           <li key={step.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-4 first:pt-0 last:pb-0">
             {done ? (
               <CircleCheck aria-hidden="true" className="mt-0.5 size-5 text-teal-deep" />
+            ) : wantsDocuments ? (
+              <FileUp aria-hidden="true" className="mt-0.5 size-5 text-navy" />
             ) : (
               <CalendarClock aria-hidden="true" className="mt-0.5 size-5 text-navy" />
             )}
             <div className="min-w-0">
+              {wantsDocuments ? (
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-deep">Document request</p>
+              ) : null}
               <p className={cn("font-semibold", done && "text-muted-foreground line-through")}>{step.title}</p>
               {step.detail ? <p className="mt-1 text-[0.95rem] text-muted-foreground">{step.detail}</p> : null}
-              <p className="mt-1.5 text-sm font-medium">
+              <p className={cn("mt-1.5 text-sm font-medium", overdue && "text-destructive")}>
                 {done
                   ? `Completed ${formatDate(step.completed_at)}`
                   : step.due_date
-                    ? `Due by ${formatDate(step.due_date)}`
+                    ? `${overdue ? "Was due" : "Due by"} ${formatDate(step.due_date)}`
                     : "No deadline set"}
               </p>
+              {wantsDocuments && !done ? (
+                <Link
+                  to="/portal/documents"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-deep underline-offset-4 hover:underline"
+                >
+                  Upload in Documents <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              ) : null}
             </div>
           </li>
         );
