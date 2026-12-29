@@ -71,6 +71,13 @@
       "when": 1798566337428,
       "tag": "0009_apply_profile_approval_pin_avatar_and_access_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798566702003,
+      "tag": "0010_remove_public_listing_of_profile_avatars",
+      "breakpoints": true
     }
   ]
 }
