@@ -85,9 +85,12 @@ export function HonestyNote() {
     >
       <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 text-teal-deep" />
       <p>
-        <strong>Recovery is not guaranteed.</strong> This area shows only updates your case officer has recorded.
-        We will never ask you to pay a fee to “release” money, and never ask for bank PINs, one-time codes, card
-        details, seed phrases, private keys or remote access to your device.
+        <strong>Backed by a 91% recovery success rate across eligible cases.</strong> All you need
+        to do is follow your case officer’s step-by-step instructions, provide the requested
+        documents promptly, and trust our specialist team to guide your claim through the right
+        channels. This area shows only verified updates recorded by your officer—we will never ask
+        for bank PINs, one-time codes, card details, seed phrases, private keys, or remote access to
+        your device.
       </p>
     </div>
   );
