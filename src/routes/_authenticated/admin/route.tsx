@@ -5,12 +5,7 @@ import { LogoLoader } from "@/components/site/LogoLoader";
 import { Button } from "@/components/ui/button";
 import { AdminProvider } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
-
-interface Gate {
-  has_role: boolean;
-  has_factor: boolean;
-  verified: boolean;
-}
+import { canAccessAdmin, type AdminGate } from "@/lib/admin-access";
 
 // Decides which screen to show. Every admin read and change is checked again on the server.
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -24,10 +19,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async () => {
     const { data, error } = await supabase.rpc("admin_gate");
     if (error) throw new Error("Administrator access could not be checked.");
-    const gate = data as unknown as Gate;
+    const gate = data as unknown as AdminGate | null;
+    if (!gate) throw new Error("Administrator access could not be checked.");
     if (!gate.has_role) throw redirect({ to: "/portal" });
-    if (!gate.has_factor) throw redirect({ to: "/admin-security" });
-    if (!gate.verified) {
+    if (!canAccessAdmin(gate)) {
       await supabase.auth.signOut();
       throw redirect({ to: "/auth" });
     }

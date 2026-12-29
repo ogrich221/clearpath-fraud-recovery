@@ -1,16 +1,15 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { BellRing, Copy, KeyRound, ShieldCheck, TimerReset } from "lucide-react";
+import { BellRing, KeyRound, MailCheck, TimerReset } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { AdminTitle, Card, DataState, ReasonDialog, inputClass } from "@/components/admin/ui";
+import { AdminTitle, Card, inputClass } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAdmin, useAdminAction, useAdminQuery } from "@/hooks/use-admin";
+import { useAdmin } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
-import { adminBackupCodeStatus, adminGenerateBackupCodes } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   head: () => ({ meta: [{ title: "Settings | Fundora Recovery admin" }] }),
@@ -19,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/admin/settings")({
 
 function AdminSettings() {
   const protections = [
-    { icon: ShieldCheck, title: "Two-factor authentication is required", body: "The dashboard cannot be opened without a code from your authenticator app. It cannot be switched off." },
-    { icon: TimerReset, title: "Session timeouts", body: "You are signed out after 15 minutes without activity, and must enter a new code 12 hours after the last one." },
-    { icon: BellRing, title: "Login alerts", body: "An email is sent to the project owner each time the administrator signs in or uses a backup code." },
+    { icon: MailCheck, title: "Confirmed email required", body: "Only the single administrator account with a confirmed email address can open the dashboard." },
+    { icon: TimerReset, title: "Session timeouts", body: "You are signed out after 15 minutes without activity." },
+    { icon: BellRing, title: "Login alerts", body: "An email is sent to the project owner each time the administrator signs in." },
   ];
   return (
     <>
@@ -40,94 +39,9 @@ function AdminSettings() {
             ))}
           </ul>
         </Card>
-        <BackupCodes />
-        <Authenticator />
         <Password />
       </div>
     </>
-  );
-}
-
-function BackupCodes() {
-  const status = useServerFn(adminBackupCodeStatus);
-  const generate = useServerFn(adminGenerateBackupCodes);
-  const { run } = useAdminAction();
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const query = useAdminQuery(["backup-codes"], () => status(), () => ({ remaining: 8 }));
-
-  return (
-    <Card
-      title="Backup codes"
-      description="Single-use codes for when you cannot use your authenticator app. Using one resets the authenticator so you set up a new one."
-    >
-      <DataState query={query}>
-        {(data) => (
-          <>
-            <p className="font-semibold">
-              {data.remaining === 0 ? "You have no unused backup codes. Generate a set now." : `${data.remaining} unused ${data.remaining === 1 ? "code" : "codes"} remaining.`}
-            </p>
-            <div className="mt-4">
-              <ReasonDialog
-                trigger="Generate new backup codes"
-                variant="cta"
-                title="Generate new backup codes?"
-                description="Any earlier codes stop working. The new codes are shown once — store them somewhere safe and offline."
-                confirmLabel="Generate codes"
-                onConfirm={(_reason) =>
-                  run(async () => {
-                    const result = await generate();
-                    setCodes(result.codes);
-                  }, "New backup codes generated.")
-                }
-              />
-            </div>
-          </>
-        )}
-      </DataState>
-      {codes ? (
-        <div className="mt-5 rounded-xl border border-notice-border bg-notice p-4 text-notice-foreground">
-          <p className="font-semibold">Save these now. They will not be shown again.</p>
-          <ul className="mt-3 grid grid-cols-2 gap-2 font-mono text-base sm:grid-cols-5">
-            {codes.map((code) => (
-              <li key={code} className="rounded-md bg-background px-2 py-1.5 text-center text-foreground">
-                {code}
-              </li>
-            ))}
-          </ul>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 h-10 bg-background"
-            onClick={() => void navigator.clipboard.writeText(codes.join("\n")).then(() => toast.success("Codes copied."))}
-          >
-            <Copy aria-hidden="true" /> Copy codes
-          </Button>
-        </div>
-      ) : null}
-    </Card>
-  );
-}
-
-function Authenticator() {
-  const { isSample } = useAdmin();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-
-  async function replace() {
-    setBusy(true);
-    const { data } = await supabase.auth.mfa.listFactors();
-    for (const factor of data?.totp ?? []) await supabase.auth.mfa.unenroll({ factorId: factor.id });
-    await supabase.auth.refreshSession();
-    setBusy(false);
-    await navigate({ to: "/admin-security", replace: true });
-  }
-
-  return (
-    <Card title="Authenticator app" description="Moving to a new phone? Replace the authenticator. The dashboard stays locked until the new one is set up.">
-      <Button type="button" variant="outline" className="h-11" disabled={isSample || busy} onClick={() => void replace()}>
-        {busy ? "Working…" : "Replace authenticator"}
-      </Button>
-    </Card>
   );
 }
 

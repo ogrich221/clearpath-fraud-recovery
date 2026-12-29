@@ -9,6 +9,7 @@ import { InlineError } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { LogoLoader } from "@/components/site/LogoLoader";
 import { supabase } from "@/integrations/supabase/client";
+import { canAccessAdmin, type AdminGate } from "@/lib/admin-access";
 import { recordAdminLogin } from "@/lib/admin.functions";
 import { pageHead } from "@/lib/seo";
 import { needsSecondFactor, recordActivity } from "@/lib/session";
@@ -30,23 +31,14 @@ function AuthPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** Moves on once a session exists: to the code step when two-factor is on, otherwise into the client area. */
+  /** Routes the administrator by role and confirmed email; clients keep optional two-factor. */
   async function proceed(record: boolean) {
-    if (await needsSecondFactor()) {
-      setStep("code");
-      return;
-    }
-    // The administrator is sent to the dashboard; the server confirms who that is.
     const { data: gateData } = await supabase.rpc("admin_gate");
-    const gate = gateData as unknown as { has_role: boolean; has_factor: boolean; verified: boolean } | null;
+    const gate = gateData as unknown as AdminGate | null;
     if (gate?.has_role) {
-      if (!gate.has_factor) {
-        await navigate({ to: "/admin-security", replace: true });
-        return;
-      }
-      if (!gate.verified) {
+      if (!canAccessAdmin(gate)) {
         await supabase.auth.signOut();
-        setFailure("Your administrator session has expired. Please sign in again.");
+        setFailure("Please confirm your administrator email address before signing in.");
         setStep("sign-in");
         return;
       }
@@ -58,6 +50,10 @@ function AuthPage() {
         }
       }
       await navigate({ to: "/admin", replace: true });
+      return;
+    }
+    if (await needsSecondFactor()) {
+      setStep("code");
       return;
     }
     if (record) await recordActivity("signed_in");
@@ -227,12 +223,6 @@ function AuthPage() {
               >
                 Sign in as someone else
               </button>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Administrator without your authenticator?{" "}
-                <Link to="/admin-security" className="font-semibold text-teal-deep underline underline-offset-4">
-                  Use a backup code
-                </Link>
-              </p>
             </>
           ) : null}
 

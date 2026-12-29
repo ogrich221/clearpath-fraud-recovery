@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import type { Json } from "@/integrations/supabase/types";
-
-import { requireAdmin, requireAdminRole } from "./admin-middleware";
-import { audit, db, fail, newBackupCodes, requestOrigin, requestSummary, sha256Hex, type AuditEntry } from "./admin.server";
+import { requireAdmin } from "./admin-middleware";
+import { audit, db, fail, requestOrigin, requestSummary, type AuditEntry } from "./admin.server";
 import {
   PAGE_SIZE,
   type AuditPage,
@@ -95,7 +93,7 @@ export const recordAdminLogin = createServerFn({ method: "POST" })
     await audit(context.userId, { action: "admin_signed_in", detail: { ip, device } });
     await tellOwner(
       "Admin sign-in alert",
-      `The administrator account signed in to the Fundora Recovery dashboard.\nTime: ${new Date().toUTCString()}\nIP address: ${ip}\nDevice: ${device}\n\nIf this was not you, change the admin password and replace the authenticator straight away.`,
+      `The administrator account signed in to the Fundora Recovery dashboard.\nTime: ${new Date().toUTCString()}\nIP address: ${ip}\nDevice: ${device}\n\nIf this was not you, change the admin password straight away.`,
       `admin-login-${context.userId}-${Date.now()}`,
     );
     return { ok: true as const };
@@ -750,67 +748,4 @@ export const adminUpdateComplaint = createServerFn({ method: "POST" })
       if (error) fail("The complaint could not be updated.", error.message);
       return { ok: true as const };
     });
-  });
-
-/* ------------------------------- Backup codes ---------------------------- */
-
-export const adminBackupCodeStatus = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
-  .handler(async ({ context }) => {
-    const { count, error } = await db
-      .from("admin_backup_codes")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", context.userId)
-      .is("used_at", null);
-    if (error) fail("Could not check backup codes.", error.message);
-    return { remaining: count ?? 0 };
-  });
-
-/** Replaces all codes. They are returned once and only their one-way hashes are kept. */
-export const adminGenerateBackupCodes = createServerFn({ method: "POST" })
-  .middleware([requireAdmin])
-  .handler(async ({ context }) => {
-    await audit(context.userId, { action: "backup_codes_generated" });
-    const codes = newBackupCodes();
-    const hashes = await Promise.all(codes.map((code) => sha256Hex(`${context.userId}:${code}`)));
-    const cleared = await db.from("admin_backup_codes").delete().eq("user_id", context.userId);
-    if (cleared.error) fail("Backup codes could not be replaced.", cleared.error.message);
-    const { error } = await db.from("admin_backup_codes").insert(hashes.map((code_hash) => ({ user_id: context.userId, code_hash })));
-    if (error) fail("Backup codes could not be saved.", error.message);
-    return { codes };
-  });
-
-/**
- * For an administrator who has lost their authenticator: a valid backup code removes the old
- * authenticator so a new one must be set up straight away. The code is then spent.
- */
-export const redeemBackupCode = createServerFn({ method: "POST" })
-  .middleware([requireAdminRole])
-  .inputValidator((input: unknown) => z.object({ code: z.string().trim().min(8).max(20) }).parse(input))
-  .handler(async ({ data, context }) => {
-    const { ip, device } = requestSummary();
-    const detail: Record<string, Json> = { ip, device };
-    const hash = await sha256Hex(`${context.userId}:${data.code.toUpperCase()}`);
-    const { data: spent } = await db
-      .from("admin_backup_codes")
-      .update({ used_at: new Date().toISOString() })
-      .eq("user_id", context.userId)
-      .eq("code_hash", hash)
-      .is("used_at", null)
-      .select("id");
-    if (!spent || spent.length === 0) {
-      await audit(context.userId, { action: "backup_code_rejected", detail });
-      return { ok: false as const };
-    }
-    await audit(context.userId, { action: "backup_code_used", detail });
-    const { data: factors } = await db.auth.admin.mfa.listFactors({ userId: context.userId });
-    for (const factor of factors?.factors ?? []) {
-      await db.auth.admin.mfa.deleteFactor({ userId: context.userId, id: factor.id });
-    }
-    await tellOwner(
-      "Admin security alert: backup code used",
-      `A backup code was used on the administrator account and its authenticator was reset.\nTime: ${new Date().toUTCString()}\nIP address: ${ip}\nDevice: ${device}\n\nIf this was not you, change the admin password immediately.`,
-      `admin-backup-${spent[0]?.id ?? Date.now()}`,
-    );
-    return { ok: true as const };
   });
