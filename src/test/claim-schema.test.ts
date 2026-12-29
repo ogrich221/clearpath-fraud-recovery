@@ -31,7 +31,8 @@ describe("client claim rules", () => {
 
   it("needs consent and personal and contact details to open an account", () => {
     const details = {
-      fullName: "Test Person",
+      firstName: "Test",
+      lastName: "Person",
       country: "United States",
       email: "test@example.com",
       phone: "+1 555 0100",
@@ -39,6 +40,8 @@ describe("client claim rules", () => {
       consent: true,
     };
     expect(startClaimSchema.safeParse(details).success).toBe(true);
+    expect(startClaimSchema.safeParse({ ...details, firstName: "" }).success).toBe(false);
+    expect(startClaimSchema.safeParse({ ...details, lastName: "" }).success).toBe(false);
     expect(startClaimSchema.safeParse({ ...details, consent: false }).success).toBe(false);
     expect(startClaimSchema.safeParse({ ...details, phone: "" }).success).toBe(false);
   });

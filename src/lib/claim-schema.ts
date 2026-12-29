@@ -41,7 +41,17 @@ export const personalDetailsSchema = z.object({
     .regex(/^[+\d][\d\s().-]*$/, { message: "Use digits, spaces and + only." }),
 });
 
-export const startClaimSchema = personalDetailsSchema.extend({
+export const startClaimSchema = personalDetailsSchema.omit({ fullName: true }).extend({
+  firstName: z
+    .string()
+    .trim()
+    .min(1, { message: "Please enter your first name." })
+    .max(50, { message: "First name must be 50 characters or fewer." }),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, { message: "Please enter your last name." })
+    .max(50, { message: "Last name must be 50 characters or fewer." }),
   email: z
     .string()
     .trim()

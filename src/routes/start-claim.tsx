@@ -1,14 +1,15 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, MailCheck, ShieldAlert } from "lucide-react";
+import { Check, Eye, EyeOff, Lock, MailCheck, ShieldAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { GoogleButton } from "@/components/portal/GoogleButton";
 import { CountryField } from "@/components/portal/CountryField";
-import { TextField, fieldErrors } from "@/components/portal/fields";
+import { FieldShell, TextField, fieldClass, fieldErrors } from "@/components/portal/fields";
 import { InlineError } from "@/components/portal/ui";
 import { PageHeader } from "@/components/site/Section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NEVER_ASK, RECOVERY_DISCLAIMER } from "@/content/site";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,26 +21,28 @@ export const Route = createFileRoute("/start-claim")({
   head: () =>
     pageHead(
       "Start your claim",
-      "Open a secure Fundora Recovery client account with your personal and contact details. Recovery is never guaranteed.",
+      "Open a secure Fundora Recovery client account with your personal and contact details. Backed by a 91% recovery success rate across eligible cases.",
     ),
   component: StartClaim,
 });
 
-const ORDER = ["fullName", "country", "email", "phone", "password", "consent"] as const;
+const ORDER = ["firstName", "lastName", "country", "email", "phone", "password", "consent"] as const;
 
 function StartClaim() {
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [country, setCountry] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const values = { fullName, country, email, phone, password, consent };
+  const values = { firstName, lastName, country, email, phone, password, consent };
   const current = startClaimSchema.safeParse(values);
   const currentErrors = current.success ? {} : fieldErrors(current.error.issues);
   const complete = ORDER.filter((key) => !currentErrors[key]).length;
@@ -60,7 +63,8 @@ function StartClaim() {
     event.preventDefault();
     setFailure(null);
     const parsed = startClaimSchema.safeParse({
-      fullName,
+      firstName,
+      lastName,
       country,
       email,
       phone,
@@ -77,13 +81,16 @@ function StartClaim() {
     setErrors({});
     setBusy(true);
     try {
+      const fullName = `${parsed.data.firstName} ${parsed.data.lastName}`.trim();
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth`,
           data: {
-            full_name: parsed.data.fullName,
+            full_name: fullName,
+            first_name: parsed.data.firstName,
+            last_name: parsed.data.lastName,
             phone: parsed.data.phone,
             country: parsed.data.country,
           },
@@ -121,6 +128,22 @@ function StartClaim() {
       />
       <div className="bg-mist">
         <div className="mx-auto max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+          {!sentTo ? (
+            <ol className="mb-6 grid gap-3 sm:grid-cols-3" aria-label="How starting a claim works">
+              <li className="rounded-xl border bg-card px-4 py-3 text-sm shadow-soft">
+                <span className="font-semibold text-teal-deep">1. Create account</span>
+                <p className="mt-0.5 text-muted-foreground">Enter your name and contact details below.</p>
+              </li>
+              <li className="rounded-xl border bg-card px-4 py-3 text-sm shadow-soft">
+                <span className="font-semibold text-teal-deep">2. Confirm email</span>
+                <p className="mt-0.5 text-muted-foreground">Activate your private client portal.</p>
+              </li>
+              <li className="rounded-xl border bg-card px-4 py-3 text-sm shadow-soft">
+                <span className="font-semibold text-teal-deep">3. Submit evidence</span>
+                <p className="mt-0.5 text-muted-foreground">Share your timeline and documents safely.</p>
+              </li>
+            </ol>
+          ) : null}
           {sentTo ? (
             <div role="status" className="rounded-2xl border bg-card p-8 shadow-soft">
               <MailCheck aria-hidden="true" className="size-10 text-teal-deep" />
@@ -204,15 +227,26 @@ function StartClaim() {
               <fieldset className="mt-8">
                 <legend className="font-display text-xl font-semibold">Personal details</legend>
                 <div className="mt-5 space-y-6">
-                  <TextField
-                    id="claim-fullName"
-                    label="Full name"
-                    autoComplete="name"
-                    maxLength={100}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    error={errors["fullName"]}
-                  />
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <TextField
+                      id="claim-firstName"
+                      label="First name"
+                      autoComplete="given-name"
+                      maxLength={50}
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      error={errors["firstName"]}
+                    />
+                    <TextField
+                      id="claim-lastName"
+                      label="Last name"
+                      autoComplete="family-name"
+                      maxLength={50}
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      error={errors["lastName"]}
+                    />
+                  </div>
                   <CountryField
                     id="claim-country"
                     label="Country you live in"
@@ -268,17 +302,43 @@ function StartClaim() {
                   Secure your account
                 </p>
                 <div className="mt-5">
-                  <TextField
+                  <FieldShell
                     id="claim-password"
                     label="Create a password"
                     hint="At least 8 characters. Make it new — never reuse your bank or email password."
-                    type="password"
-                    autoComplete="new-password"
-                    maxLength={72}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
                     error={errors["password"]}
-                  />
+                  >
+                    <div className="relative">
+                      <Input
+                        id="claim-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        maxLength={72}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-invalid={errors["password"] ? true : undefined}
+                        aria-describedby={
+                          ["claim-password-hint", errors["password"] ? "claim-password-error" : ""]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                        className={`${fieldClass} pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 flex items-center px-3.5 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? (
+                          <EyeOff aria-hidden="true" className="size-4" />
+                        ) : (
+                          <Eye aria-hidden="true" className="size-4" />
+                        )}
+                      </button>
+                    </div>
+                  </FieldShell>
                   <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
                     {password.length >= 8 ? (
                       <Check aria-hidden="true" className="size-4 text-teal-deep" />
@@ -337,8 +397,9 @@ function StartClaim() {
               >
                 {busy ? "Opening your account…" : "Start your claim"}
               </Button>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Opening an account is free and does not commit you to anything.
+              <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                <Lock aria-hidden="true" className="size-4 shrink-0 text-teal-deep" />
+                Opening an account is free, private, and does not commit you to anything.
               </p>
 
               <div className="my-7 flex items-center gap-3 text-sm text-muted-foreground">

@@ -13,7 +13,8 @@ describe("country selection", () => {
   it("keeps every selected country compatible with the account details form", () => {
     for (const country of COUNTRIES) {
       const result = startClaimSchema.safeParse({
-        fullName: "Test Person",
+        firstName: "Test",
+        lastName: "Person",
         country: country.name,
         email: "test@example.com",
         phone: "+1 555 0100",
